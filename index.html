@@ -1,0 +1,375 @@
+<!doctype html>
+<!-- Halaman uji Rencana B: ditaruh di luar Google, tampilan mengikuti desain/Layar3 sampai Layar6.
+     HANYA untuk pengujian. "npm run rakit" mengisi klien, alamat server, dan acara ujinya. -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Uji unggah · SMAN 4 Jember</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --aksen: #1D4ED8; --tinta: #0B1F4D; --redup: #475569; --garis: #E2E8F0; --lembut: #EAF1FF; --hijau: #15803D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--tinta); font: 400 16px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, .tambah:focus-within { outline: 3px solid var(--tinta); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .layar { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
+  .kepala { padding: 20px 24px 12px; font-weight: 800; font-size: 18px; }
+  .isi { padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .kaki { position: sticky; bottom: 0; margin-top: auto; padding: 16px 24px calc(28px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); }
+  .tombol { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 16px; font-weight: 800; background: var(--aksen); color: #fff; }
+  .tombol:disabled { background: #94A3B8; cursor: default; }
+  .garis { background: #fff; color: var(--tinta); border: 2px solid var(--garis); }
+  .tujuan { padding: 12px 14px; border-radius: 14px; background: var(--lembut); }
+  .tujuan small { display: block; font-size: 12px; color: var(--redup); } .tujuan b { font-weight: 800; font-size: 15px; }
+  .hitung { display: flex; justify-content: space-between; align-items: baseline; }
+  .hitung b { font-weight: 800; font-size: 22px; } .redup { font-size: 14px; color: var(--redup); }
+  .batang { height: 8px; border-radius: 999px; background: var(--lembut); overflow: hidden; }
+  .batang i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--aksen); transition: width .3s ease; }
+  .kisi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kisi div { position: relative; }
+  .kisi img { display: block; width: 100%; height: 104px; object-fit: cover; border-radius: 12px; background: #C7D7F5; }
+  .kisi button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+  .kisi button span { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: var(--tinta); color: #fff; font-weight: 800; font-size: 14px; line-height: 28px; }
+  .tambah { position: relative; height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; border: 2px dashed #93B4F5; border-radius: 20px; background: #F5F8FF; }
+  .tambah b { font-weight: 800; font-size: 17px; color: var(--aksen); }
+  .tambah input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .judul { font-weight: 800; font-size: 24px; line-height: 1.3; }
+  .baris { display: flex; gap: 12px; align-items: center; }
+  .baris img { flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: #C7D7F5; }
+  .baris > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .baris p { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 14px; } .baris p b { font-weight: 600; } .baris p span { color: var(--redup); }
+  .mengirim .batang i { width: 40%; animation: jalan 1.4s ease-in-out infinite alternate; }
+  .terkirim .batang i, .duplikat .batang i { width: 100%; background: var(--hijau); }
+  .gagal .batang i, .ditolak .batang i { width: 100%; background: #B91C1C; }
+  @keyframes jalan { from { transform: translateX(0); } to { transform: translateX(150%); } }
+  .kartu { border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--redup); }
+  .kartu b { font-weight: 800; font-size: 17px; color: var(--tinta); }
+  .kartu button { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 800; font-size: 15px; color: #92400E; text-decoration: underline; }
+  .biru { background: var(--lembut); } .kuning { background: #FEF3C7; } .merah { background: #FEE2E2; } .abu { background: #F1F5F9; }
+  .tengah { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 32px; text-align: center; color: var(--redup); }
+  .tengah h1 { margin: 0; font-size: 30px; font-weight: 800; color: var(--tinta); }
+  .centang { width: 88px; height: 88px; border-radius: 50%; background: var(--hijau); display: flex; align-items: center; justify-content: center; }
+  @media (prefers-reduced-motion: reduce) { .batang i { transition: none; } .mengirim .batang i { animation: none; } }
+</style>
+</head>
+<body>
+
+<main class="layar" id="pilih">
+  <div class="kepala">Pilih foto</div>
+  <div class="isi">
+    <div class="tujuan"><small>Tujuan unggahan</small><b>Acara uji · tanpa wajah orang</b></div>
+    <div class="hitung"><b id="jumlah"></b><span class="redup" id="sisa"></span></div>
+    <div class="batang"><i id="isiJatah"></i></div>
+    <div class="kisi" id="kisi" hidden></div>
+    <div class="tambah" id="tambah"><b>+ Tambah foto</b><span class="redup">Pilih dari galeri atau ambil foto baru</span>
+      <input type="file" id="berkas" accept="image/*" multiple aria-label="Tambah foto"></div>
+    <div class="kartu biru" id="jatahHabis" hidden><b>Jatah foto habis</b>Perangkat ini sudah mengirim 10 foto.</div>
+    <div class="redup" id="catatan" role="status">Foto dikecilkan otomatis agar cepat terkirim.</div>
+  </div>
+  <div class="kaki"><button class="tombol" id="kirim" disabled>Kirim foto</button></div>
+</main>
+
+<main class="layar" id="proses" hidden>
+  <div class="kepala">Mengirim foto</div>
+  <div class="isi">
+    <div><div class="judul" id="judulProses" role="status"></div><div class="redup" id="ketProses">Jangan tutup halaman sampai selesai.</div></div>
+    <div id="daftar" style="display:flex;flex-direction:column;gap:20px"></div>
+    <div id="kartu" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+  <div class="kaki"><button class="tombol garis" id="batal">Batalkan sisa</button></div>
+</main>
+
+<main class="layar" id="selesai" hidden>
+  <div class="tengah">
+    <div class="centang"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+    <h1>Terima kasih!</h1><div id="ringkas" role="status"></div>
+  </div>
+  <div class="kaki" style="border:0"><button class="tombol" id="lagi">Tambah foto</button></div>
+</main>
+
+<script>
+/**
+ * klien-unggah.js — sisi browser untuk unggahan yang tidak menggandakan foto.
+ * Tempel di dalam <script> halaman HtmlService, atau muat sebagai berkas terpisah.
+ *
+ * Aturan:
+ *  - ID unik dibuat SATU KALI saat foto dipilih, lalu dipakai pada semua percobaan.
+ *  - Foto dikompres SATU KALI. Hasil (base64) disimpan di item dan dikirim ulang
+ *    apa adanya, jadi isi dan hash-nya tetap sama.
+ *  - Setelah percobaan pertama, SELALU tanya cekStatus() dulu sebelum mengirim
+ *    ulang byte foto. Kalau balasan hilang padahal server sudah menyimpan,
+ *    foto tidak dikirim dua kali.
+ *  - Mengetuk tombol kirim dua kali tidak membuat kiriman kedua.
+ *
+ * Keadaan item.state: antre | mengirim | terkirim | duplikat | ditolak | gagal
+ * Pasang onStatus = (item) => {...} untuk memperbarui tampilan.
+ */
+
+const JEDA = [2000, 5000, 15000];   // jeda sebelum percobaan ulang (ms)
+const MAKS_TUNGGU = 20;              // berapa kali menunggu proses lain (x3 detik)
+var onStatus = function (item) {};
+
+function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+// Diisi halaman yang berada di luar Google (Rencana B). Kosong = halaman di dalam Apps Script.
+var ALAMAT_SERVER = '';
+const BATAS_TUNGGU_MS = 120000;
+
+function panggil(nama /*, ...args */) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  if (ALAMAT_SERVER) return panggilLuar(nama, args);
+  return new Promise(function (ok, gagal) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(gagal)[nama].apply(null, args);
+  });
+}
+
+// text/plain dan tanpa header lain, supaya browser tidak mengirim permintaan OPTIONS yang
+// tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
+// credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
+async function panggilLuar(nama, args) {
+  const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
+  try {
+    const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
+    const j = await r.json();
+    if (j.galat) throw new Error(j.galat);
+    return j.hasil;
+  } finally { clearTimeout(habis); }
+}
+
+function uuidV4() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+
+/* ----- persiapan satu foto (hanya di browser) ----- */
+
+// Semua foto jadi satu ukuran: sisi terpanjang <= 1600 px dan <= 800 KB.
+// Kebanyakan foto selesai di langkah pertama. Yang masih terlalu besar turun ke langkah
+// berikutnya. Urutannya tetap, jadi foto yang sama selalu menghasilkan byte yang sama.
+// Batas di server (MAKS_BASE64) harus sedikit di atas MAKS_BYTE.
+// Catatan: HEIC tidak bisa dibaca semua browser.
+const MAKS_BYTE = 800 * 1024;
+const LANGKAH_KOMPRES = [[1600, 0.8], [1600, 0.7], [1600, 0.6], [1280, 0.6], [1024, 0.5]]; // [sisi px, mutu]
+
+async function kompres(file) {
+  const gambar = await createImageBitmap(file);
+  try {
+    for (let i = 0; i < LANGKAH_KOMPRES.length; i++) {
+      const blob = await keJpeg(gambar, LANGKAH_KOMPRES[i][0], LANGKAH_KOMPRES[i][1]);
+      if (blob.size <= MAKS_BYTE) return blob;
+    }
+  } finally { if (gambar.close) gambar.close(); }
+  throw new Error('foto tidak bisa dikecilkan');
+}
+
+function keJpeg(gambar, sisiMaks, mutu) {
+  const skala = Math.min(1, sisiMaks / Math.max(gambar.width, gambar.height));
+  const kanvas = document.createElement('canvas');
+  kanvas.width = Math.round(gambar.width * skala);
+  kanvas.height = Math.round(gambar.height * skala);
+  kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+  return new Promise(function (ok, gagal) {
+    kanvas.toBlob(function (b) { b ? ok(b) : gagal(new Error('kompres gagal')); }, 'image/jpeg', mutu);
+  });
+}
+
+function blobKeBase64(blob) {
+  return new Promise(function (ok, gagal) {
+    const r = new FileReader();
+    r.onload = function () { ok(String(r.result).split(',')[1]); };
+    r.onerror = function () { gagal(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+
+/** konteks = { acaraId, segmen, perangkat }  (segmen = ID segmen, bukan nama tampilan) */
+async function siapkan(file, konteks) {
+  const blob = await kompres(file);
+  return {
+    uploadId: uuidV4(),
+    acaraId: konteks.acaraId,
+    segmen: konteks.segmen,
+    perangkat: konteks.perangkat,
+    dataBase64: await blobKeBase64(blob),
+    state: 'antre', kode: '', janji: null
+  };
+}
+
+/* ----- pengiriman ----- */
+
+function tandai(item, state, kode) {
+  item.state = state; item.kode = kode || '';
+  onStatus(item);
+  return item;
+}
+
+function muatan(item) {
+  return { uploadId: item.uploadId, acaraId: item.acaraId, segmen: item.segmen,
+           perangkat: item.perangkat, dataBase64: item.dataBase64 };
+}
+
+/** Titik masuk dari tombol. Aman dipanggil berkali-kali untuk item yang sama. */
+function kirim(item) {
+  if (item.state === 'terkirim' || item.state === 'duplikat') return Promise.resolve(item);
+  if (item.janji) return item.janji;
+  item.janji = kirimSatu(item).then(
+    function (x) { item.janji = null; return x; },
+    function (e) { item.janji = null; throw e; }
+  );
+  return item.janji;
+}
+
+async function kirimSatu(item) {
+  tandai(item, 'mengirim');
+  let percobaan = 0, menunggu = 0, pernahKirim = false;
+
+  while (percobaan <= JEDA.length) {
+    try {
+      if (pernahKirim) {
+        // Hasil percobaan sebelumnya tidak diketahui. Tanya dulu, jangan kirim ulang buta.
+        const s = await panggil('cekStatus', item.uploadId);
+        if (s.kode === 'TERSIMPAN') return tandai(item, 'terkirim');
+        if (s.kode === 'SEDANG_DIPROSES' && menunggu++ < MAKS_TUNGGU) { await tunggu(3000); continue; }
+        if (s.kode === 'ID_TIDAK_VALID') return tandai(item, 'ditolak', s.kode);
+        // BELUM_ADA atau GAGAL: aman mengirim ulang dengan ID yang sama.
+      }
+      pernahKirim = true;
+      const r = await panggil('simpanFoto', muatan(item));
+      if (r.ok) return tandai(item, r.kode === 'DUPLIKAT' ? 'duplikat' : 'terkirim', r.kode);
+      if (r.bolehUlang === false) return tandai(item, 'ditolak', r.kode); // KUOTA_HABIS, ACARA_DITUTUP, dst.
+    } catch (e) {
+      // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
+    }
+    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    percobaan++;
+  }
+  // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
+  return tandai(item, 'gagal');
+}
+
+</script>
+<script>
+ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
+const ACARA = 'UJI-15a4a554', BATAS = 10;
+const $ = id => document.getElementById(id);
+
+// Ingatan browser bisa diblokir. Halaman tetap jalan, hanya hitungannya yang mulai dari nol lagi.
+const ingat = { baca(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                tulis(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* diblokir */ } } };
+// Awalan jenis HP supaya hasil uji di Sheet bisa dibedakan tanpa mencatat hal lain.
+const jenis = /iPhone|iPad/.test(navigator.userAgent) ? 'ip-' : /Android/.test(navigator.userAgent) ? 'an-' : 'pc-';
+const perangkat = ingat.baca('uji-perangkat') || jenis + uuidV4();
+ingat.tulis('uji-perangkat', perangkat);
+let sudah = Number(ingat.baca('uji-sudah-' + ACARA)) || 0;
+
+let foto = [], berjalan = false, dibatalkan = false;
+const sisa = () => Math.max(0, BATAS - sudah);
+const tampil = id => { for (const x of ['pilih', 'proses', 'selesai']) $(x).hidden = x !== id; scrollTo(0, 0); };
+
+function gambarPilih() {
+  const n = sudah + foto.length;
+  $('jumlah').textContent = n + ' dari ' + BATAS + ' foto';
+  $('sisa').textContent = 'Sisa ' + (BATAS - n);
+  $('isiJatah').style.width = n / BATAS * 100 + '%';
+  $('tambah').hidden = n >= BATAS; $('jatahHabis').hidden = sudah < BATAS;
+  $('kirim').disabled = !foto.length;
+  $('kirim').textContent = foto.length ? 'Kirim ' + foto.length + ' foto' : 'Kirim foto';
+  $('kisi').hidden = !foto.length;
+  $('kisi').replaceChildren(...foto.map((f, i) => {
+    const kotak = document.createElement('div'), g = new Image(), x = document.createElement('button');
+    g.src = f.url; g.alt = 'Foto ' + (i + 1);
+    x.type = 'button'; x.setAttribute('aria-label', 'Hapus foto ' + (i + 1)); x.innerHTML = '<span>×</span>';
+    x.onclick = () => { URL.revokeObjectURL(f.url); foto.splice(i, 1); gambarPilih(); };
+    kotak.append(g, x); return kotak;
+  }));
+}
+
+$('berkas').onchange = function () {
+  const baru = Array.from(this.files), muat = sisa() - foto.length;
+  foto.push(...baru.slice(0, muat).map(f => ({ file: f, url: URL.createObjectURL(f), state: 'antre', ket: 'Menunggu' })));
+  $('catatan').textContent = baru.length > muat ? 'Hanya ' + muat + ' foto pertama yang dipakai, sesuai sisa jatah.' : 'Foto dikecilkan otomatis agar cepat terkirim.';
+  this.value = ''; gambarPilih();
+};
+
+function gambarProses() {
+  const beres = foto.filter(f => ['terkirim', 'duplikat', 'ditolak', 'gagal'].includes(f.state)).length;
+  $('judulProses').textContent = berjalan ? 'Mengirim ' + Math.min(beres + 1, foto.length) + ' dari ' + foto.length : 'Pengiriman berhenti';
+  $('ketProses').hidden = !berjalan;
+  $('daftar').replaceChildren(...foto.map((f, i) => {
+    const b = document.createElement('div'), g = new Image(), kanan = document.createElement('div');
+    b.className = 'baris ' + f.state; g.src = f.url; g.alt = '';
+    kanan.innerHTML = '<p><b></b><span></span></p><div class="batang"><i></i></div>';
+    kanan.querySelector('b').textContent = 'Foto ' + (i + 1); kanan.querySelector('span').textContent = f.ket;
+    b.append(g, kanan); return b;
+  }));
+  $('batal').textContent = berjalan ? (dibatalkan ? 'Berhenti setelah foto ini' : 'Batalkan sisa') : 'Kembali';
+  $('batal').disabled = berjalan && dibatalkan;
+}
+
+function kartu(warna, judul, isi, ulang) {
+  const k = document.createElement('div'), b = document.createElement('b');
+  k.className = 'kartu ' + warna; b.textContent = judul; k.append(b, isi);
+  if (ulang) { const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Coba lagi'; t.onclick = mulai; k.append(t); }
+  $('kartu').append(k);
+}
+
+// Satu foto pada satu waktu. Kapasitas server dihitung dengan anggapan ini.
+async function mulai() {
+  if (berjalan) return;
+  berjalan = true; dibatalkan = false; $('kartu').textContent = ''; tampil('proses');
+  for (const f of foto) {
+    if (dibatalkan) break;
+    if (!['antre', 'gagal'].includes(f.state)) continue;
+    const t = Date.now(); f.state = 'mengirim'; f.ket = 'Mengirim…'; gambarProses();
+    try {
+      f.item = f.item || await siapkan(f.file, { acaraId: ACARA, segmen: 'uji', perangkat: perangkat });
+    } catch (e) { f.state = 'ditolak'; f.kode = 'FILE_TIDAK_VALID'; f.ket = 'Bukan foto'; continue; }
+    await kirim(f.item);
+    f.state = f.item.state; f.kode = f.item.kode;
+    f.ket = { terkirim: 'Terkirim · ' + Math.round((Date.now() - t) / 1000) + ' dtk', duplikat: 'Sudah pernah terkirim', gagal: 'Belum terkirim', ditolak: 'Ditolak' }[f.state];
+    if (f.state === 'terkirim') { sudah++; ingat.tulis('uji-sudah-' + ACARA, sudah); f.item.dataBase64 = ''; }
+    if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis('uji-sudah-' + ACARA, sudah); }
+    if (['KUOTA_HABIS', 'ACARA_DITUTUP', 'ACARA_TIDAK_ADA'].includes(f.kode)) break;
+  }
+  berjalan = false; akhiri();
+}
+
+function akhiri() {
+  const nomor = s => foto.map((f, i) => (s(f) ? i + 1 : 0)).filter(Boolean).join(', ');
+  const kode = k => f => f.kode === k, gagal = nomor(f => f.state === 'gagal');
+  const buruk = nomor(f => /^(FILE|DATA|ID)_/.test(f.kode || ''));
+  const n = foto.filter(f => f.state === 'terkirim').length, dobel = foto.filter(f => f.state === 'duplikat').length;
+  if (foto.length === n + dobel) {
+    $('ringkas').textContent = n + ' foto terkirim. ' + (dobel ? dobel + ' foto sudah pernah terkirim sebelumnya. ' : '') +
+      'Sisa jatah perangkat ini ' + sisa() + ' foto. Foto akan tampil di galeri setelah dikurasi.';
+    return tampil('selesai');
+  }
+  gambarProses();
+  if (gagal) kartu('kuning', 'Sinyal terputus', 'Foto ' + gagal + ' belum terkirim. Foto lain aman. Kamu bisa mencoba lagi kapan saja.', true);
+  if (buruk) kartu('merah', 'File tidak bisa dikirim', 'Foto ' + buruk + ' terlalu besar atau bukan foto. Pilih foto berformat JPG, PNG, atau HEIC.');
+  if (nomor(kode('KUOTA_HABIS'))) kartu('biru', 'Jatah foto habis', 'Perangkat ini sudah mengirim 10 foto.');
+  if (nomor(f => /^ACARA_/.test(f.kode || ''))) kartu('abu', 'Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.');
+}
+
+// Yang belum terkirim tetap dipegang, lengkap dengan ID-nya. Yang sudah beres dilepas.
+function kembali() {
+  foto = foto.filter(f => { const simpan = ['antre', 'gagal'].includes(f.state); if (!simpan) URL.revokeObjectURL(f.url); return simpan; });
+  if (!sisa()) foto = [];
+  gambarPilih(); tampil('pilih');
+}
+$('kirim').onclick = mulai;
+$('lagi').onclick = kembali;
+$('batal').onclick = () => { if (berjalan) { dibatalkan = true; gambarProses(); } else kembali(); };
+addEventListener('beforeunload', e => { if (berjalan) e.preventDefault(); });
+gambarPilih();
+</script>
+</body>
+</html>
