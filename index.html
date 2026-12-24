@@ -60,7 +60,7 @@
 <body>
 
 <main class="layar" id="pilih">
-  <div class="kepala"><a class="pulang" href="beranda.html">‹ Beranda galeri</a>Pilih foto</div>
+  <div class="kepala"><a class="pulang" href="beranda.html">‹ Beranda</a>Pilih foto</div>
   <div class="isi">
     <div class="tujuan"><small>Tujuan unggahan</small><b id="namaAcara">Acara uji · tanpa wajah orang</b><div class="segmen" id="segmen" hidden></div></div>
     <div class="kartu abu" id="kabar" role="status" hidden></div>
@@ -262,7 +262,7 @@ async function kirimSatu(item) {
 <script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 // Dengan ?k=KODE (isi QR dari menu kurator) acaranya ditanyakan ke server. Tanpa itu memakai acara uji.
-const KODE = new URLSearchParams(location.search).get('k');
+const KODE = new URLSearchParams(location.search).get('k'), BAGIAN = new URLSearchParams(location.search).get('s');   // s = pilihan dari pilih.html
 let ACARA = KODE ? '' : 'UJI-15a4a554', SEGMEN = KODE ? '' : 'uji', BATAS = 10;
 const $ = id => document.getElementById(id);
 
@@ -387,9 +387,10 @@ async function muatAcara() {
   const a = r.acara; $('namaAcara').textContent = a.nama;
   if (!a.dibuka) return kabar('Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.');
   ACARA = a.id; BATAS = a.batas; SEGMEN = a.segmen.length ? (a.segmen.length === 1 ? a.segmen[0].id : '') : 'semua';
+  if (a.segmen.some(s => s.id === BAGIAN)) SEGMEN = BAGIAN;
   sudah = Number(ingat.baca('uji-sudah-' + ACARA)) || 0;
   $('segmen').hidden = a.segmen.length < 2;
-  $('segmen').replaceChildren(...a.segmen.map(s => { const t = document.createElement('button'); t.type = 'button'; t.textContent = s.nama; t.setAttribute('aria-pressed', 'false');
+  $('segmen').replaceChildren(...a.segmen.map(s => { const t = document.createElement('button'); t.type = 'button'; t.textContent = s.nama; t.setAttribute('aria-pressed', String(s.id === SEGMEN));
     t.onclick = () => { SEGMEN = s.id; for (const x of $('segmen').children) x.setAttribute('aria-pressed', x === t); gambarPilih(); }; return t; }));
   gambarPilih();
 }
