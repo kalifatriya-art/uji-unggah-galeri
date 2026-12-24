@@ -64,7 +64,7 @@
   @keyframes turun { from { transform: translateY(-100%); } }
   .pudar { opacity: .55; }
   .isi > div:empty { display: none; }
-  .panel.bawah { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: none; } .tombol.merah { background: #B91C1C; }
+  .panel.bawah { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: none; } .tombol.tolak { background: #B91C1C; color: #fff; }
   .tombol.gelap { background: var(--tinta); } .tombol.gelap:disabled { background: #E2E8F0; } .tombol.garis.bahaya { color: #B91C1C; }
   .kepala small { display: block; font-size: 13px; font-weight: 400; color: var(--redup); }
   .tab { display: flex; flex-wrap: wrap; gap: 8px; } .tab button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 13px; font-weight: 600; } .tab [aria-selected=true] { background: var(--aksen); color: #fff; }
@@ -702,7 +702,7 @@ function yakinTolak(n, lanjut) {
   const panel = el('div', { className: 'panel bawah', role: 'alertdialog', ariaModal: 'true', ariaLabel: 'Konfirmasi tolak' },
     el('h2', {}, n > 1 ? 'Tolak ' + n + ' foto terpilih?' : 'Tolak foto terpilih ini?'),
     el('p', {}, 'Foto akan pindah dari Terpilih ke Ditolak. Selama kurasi belum diselesaikan, filenya belum masuk Trash dan masih bisa dikembalikan.'),
-    tombol('Ya, tolak', () => { tutup(); lanjut(); }, 'merah'), batal);
+    tombol('Ya, tolak', () => { tutup(); lanjut(); }, 'tolak'), batal);
   $('lapis').replaceChildren(el('div', { className: 'tirai', onclick: e => { if (e.target === e.currentTarget) tutup(); } }, panel));
   addEventListener('keydown', esc); batal.focus();
 }
