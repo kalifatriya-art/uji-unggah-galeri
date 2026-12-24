@@ -16,7 +16,7 @@
   button:focus-visible, .tambah:focus-within { outline: 3px solid var(--tinta); outline-offset: 3px; }
   [hidden] { display: none !important; }
   .layar { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
-  .kepala { padding: 20px 24px 12px; font-weight: 800; font-size: 18px; }
+  .kepala { padding: 20px 24px 12px; font-weight: 800; font-size: 18px; } .pulang { display: inline-flex; align-items: center; min-height: 44px; color: var(--aksen); font-weight: 700; font-size: 14px; } .kepala .pulang { display: flex; width: max-content; margin-top: -12px; text-decoration: none; }
   .isi { padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
   .kaki { position: sticky; bottom: 0; margin-top: auto; padding: 16px 24px calc(28px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); }
   .tombol { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 16px; font-weight: 800; background: var(--aksen); color: #fff; }
@@ -60,7 +60,7 @@
 <body>
 
 <main class="layar" id="pilih">
-  <div class="kepala">Pilih foto</div>
+  <div class="kepala"><a class="pulang" href="beranda.html">‹ Beranda galeri</a>Pilih foto</div>
   <div class="isi">
     <div class="tujuan"><small>Tujuan unggahan</small><b id="namaAcara">Acara uji · tanpa wajah orang</b><div class="segmen" id="segmen" hidden></div></div>
     <div class="kartu abu" id="kabar" role="status" hidden></div>
@@ -90,7 +90,7 @@
     <div class="centang"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
     <h1>Terima kasih!</h1><div id="ringkas" role="status"></div>
   </div>
-  <div class="kaki" style="border:0"><button class="tombol" id="lagi">Tambah foto</button></div>
+  <div class="kaki" style="border:0"><button class="tombol" id="lagi">Tambah foto</button><a class="pulang" href="beranda.html" style="display:flex;justify-content:center;margin-top:8px">Lihat galeri</a></div>
 </main>
 
 <script>
