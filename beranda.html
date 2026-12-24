@@ -1,0 +1,257 @@
+<!doctype html>
+<!-- Beranda galeri (layar 10): daftar semua galeri yang sedang terbit, bisa dibuka tanpa akun.
+     Teks dari server selalu dipasang sebagai teks, tidak pernah sebagai HTML. -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Galeri Kenangan · SMAN 4 Jember</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --aksen: #1D4ED8; --tinta: #0B1F4D; --redup: #475569; --lembut: #EAF1FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+  main { display: flex; flex-direction: column; max-width: 1100px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); }
+  .merek { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; font-weight: 600; } .merek i { width: 36px; height: 36px; border-radius: 10px; background: var(--aksen); color: #fff; font-style: normal; font-weight: 800; font-size: 14px; line-height: 36px; text-align: center; }
+  h1 { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.15; } p { margin: 8px 0 16px; color: var(--redup); }
+  .keping { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; } .keping button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 14px; font-weight: 600; } .keping [aria-pressed=true] { background: var(--aksen); color: #fff; }
+  #daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+  #daftar a { display: flex; align-items: center; gap: 14px; min-width: 0; color: var(--tinta); text-decoration: none; } #daftar span { min-width: 0; font-size: 14px; color: var(--redup); overflow-wrap: anywhere; } #daftar b { display: block; font-size: 17px; font-weight: 800; color: var(--tinta); }
+  .sampul { flex: none; width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: #C7D7F5; } .sampul img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .kartu { border-radius: 16px; padding: 14px 16px; background: #FEF3C7; color: #78350F; } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+  footer { margin-top: auto; padding-top: 32px; text-align: center; } footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--aksen); font-size: 14px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="merek"><i aria-hidden="true">S4</i>SMAN 4 Jember</div>
+  <h1>Galeri Kenangan</h1>
+  <p>Momen dari setiap acara sekolah, untuk siswa, guru, orang tua, dan alumni.</p>
+  <div id="tahun" class="keping" role="group" aria-label="Pilih tahun" hidden></div>
+  <div id="ket" role="status">Memuat…</div>
+  <div id="daftar"></div>
+  <footer><a id="kurator" href="kurator.html">Masuk kurator</a></footer>
+</main>
+
+<script>
+/**
+ * klien-unggah.js — sisi browser untuk unggahan yang tidak menggandakan foto.
+ * Tempel di dalam <script> halaman HtmlService, atau muat sebagai berkas terpisah.
+ *
+ * Aturan:
+ *  - ID unik dibuat SATU KALI saat foto dipilih, lalu dipakai pada semua percobaan.
+ *  - Foto dikompres SATU KALI. Hasil (base64) disimpan di item dan dikirim ulang
+ *    apa adanya, jadi isi dan hash-nya tetap sama.
+ *  - Setelah percobaan pertama, SELALU tanya cekStatus() dulu sebelum mengirim
+ *    ulang byte foto. Kalau balasan hilang padahal server sudah menyimpan,
+ *    foto tidak dikirim dua kali.
+ *  - Mengetuk tombol kirim dua kali tidak membuat kiriman kedua.
+ *
+ * Keadaan item.state: antre | mengirim | terkirim | duplikat | ditolak | gagal
+ * Pasang onStatus = (item) => {...} untuk memperbarui tampilan.
+ */
+
+const JEDA = [2000, 5000, 15000];   // jeda sebelum percobaan ulang (ms)
+const MAKS_TUNGGU = 20;              // berapa kali menunggu proses lain (x3 detik)
+var onStatus = function (item) {};
+
+function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+// Diisi halaman yang berada di luar Google (Rencana B). Kosong = halaman di dalam Apps Script.
+var ALAMAT_SERVER = '';
+const BATAS_TUNGGU_MS = 120000;
+
+function panggil(nama /*, ...args */) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  if (ALAMAT_SERVER) return panggilLuar(nama, args);
+  return new Promise(function (ok, gagal) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(gagal)[nama].apply(null, args);
+  });
+}
+
+// text/plain dan tanpa header lain, supaya browser tidak mengirim permintaan OPTIONS yang
+// tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
+// credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
+async function panggilLuar(nama, args) {
+  const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
+  try {
+    const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
+    const j = await r.json();
+    if (j.galat) throw new Error(j.galat);
+    return j.hasil;
+  } finally { clearTimeout(habis); }
+}
+
+function uuidV4() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+
+/* ----- persiapan satu foto (hanya di browser) ----- */
+
+// Semua foto jadi satu ukuran: sisi terpanjang <= 1600 px dan <= 800 KB.
+// Kebanyakan foto selesai di langkah pertama. Yang masih terlalu besar turun ke langkah
+// berikutnya. Urutannya tetap, jadi foto yang sama selalu menghasilkan byte yang sama.
+// Batas di server (MAKS_BASE64) harus sedikit di atas MAKS_BYTE.
+// Catatan: HEIC tidak bisa dibaca semua browser.
+const MAKS_BYTE = 800 * 1024;
+const LANGKAH_KOMPRES = [[1600, 0.8], [1600, 0.7], [1600, 0.6], [1280, 0.6], [1024, 0.5]]; // [sisi px, mutu]
+
+async function kompres(file) {
+  const gambar = await createImageBitmap(file);
+  try {
+    for (let i = 0; i < LANGKAH_KOMPRES.length; i++) {
+      const blob = await keJpeg(gambar, LANGKAH_KOMPRES[i][0], LANGKAH_KOMPRES[i][1]);
+      if (blob.size <= MAKS_BYTE) return blob;
+    }
+  } finally { if (gambar.close) gambar.close(); }
+  throw new Error('foto tidak bisa dikecilkan');
+}
+
+function keJpeg(gambar, sisiMaks, mutu) {
+  const skala = Math.min(1, sisiMaks / Math.max(gambar.width, gambar.height));
+  const kanvas = document.createElement('canvas');
+  kanvas.width = Math.round(gambar.width * skala);
+  kanvas.height = Math.round(gambar.height * skala);
+  kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+  return new Promise(function (ok, gagal) {
+    kanvas.toBlob(function (b) { b ? ok(b) : gagal(new Error('kompres gagal')); }, 'image/jpeg', mutu);
+  });
+}
+
+function blobKeBase64(blob) {
+  return new Promise(function (ok, gagal) {
+    const r = new FileReader();
+    r.onload = function () { ok(String(r.result).split(',')[1]); };
+    r.onerror = function () { gagal(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+
+/** konteks = { acaraId, segmen, perangkat }  (segmen = ID segmen, bukan nama tampilan) */
+async function siapkan(file, konteks) {
+  const blob = await kompres(file);
+  return {
+    uploadId: uuidV4(),
+    acaraId: konteks.acaraId,
+    segmen: konteks.segmen,
+    perangkat: konteks.perangkat,
+    dataBase64: await blobKeBase64(blob),
+    state: 'antre', kode: '', janji: null
+  };
+}
+
+/* ----- pengiriman ----- */
+
+function tandai(item, state, kode) {
+  item.state = state; item.kode = kode || '';
+  onStatus(item);
+  return item;
+}
+
+function muatan(item) {
+  return { uploadId: item.uploadId, acaraId: item.acaraId, segmen: item.segmen,
+           perangkat: item.perangkat, dataBase64: item.dataBase64 };
+}
+
+/** Titik masuk dari tombol. Aman dipanggil berkali-kali untuk item yang sama. */
+function kirim(item) {
+  if (item.state === 'terkirim' || item.state === 'duplikat') return Promise.resolve(item);
+  if (item.janji) return item.janji;
+  item.janji = kirimSatu(item).then(
+    function (x) { item.janji = null; return x; },
+    function (e) { item.janji = null; throw e; }
+  );
+  return item.janji;
+}
+
+async function kirimSatu(item) {
+  tandai(item, 'mengirim');
+  let percobaan = 0, menunggu = 0, pernahKirim = false;
+
+  while (percobaan <= JEDA.length) {
+    try {
+      if (pernahKirim) {
+        // Hasil percobaan sebelumnya tidak diketahui. Tanya dulu, jangan kirim ulang buta.
+        const s = await panggil('cekStatus', item.uploadId);
+        if (s.kode === 'TERSIMPAN') return tandai(item, 'terkirim');
+        if (s.kode === 'SEDANG_DIPROSES' && menunggu++ < MAKS_TUNGGU) { await tunggu(3000); continue; }
+        if (s.kode === 'ID_TIDAK_VALID') return tandai(item, 'ditolak', s.kode);
+        // BELUM_ADA atau GAGAL: aman mengirim ulang dengan ID yang sama.
+      }
+      pernahKirim = true;
+      const r = await panggil('simpanFoto', muatan(item));
+      if (r.ok) return tandai(item, r.kode === 'DUPLIKAT' ? 'duplikat' : 'terkirim', r.kode);
+      if (r.bolehUlang === false) return tandai(item, 'ditolak', r.kode); // KUOTA_HABIS, ACARA_DITUTUP, dst.
+    } catch (e) {
+      // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
+    }
+    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    percobaan++;
+  }
+  // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
+  return tandai(item, 'gagal');
+}
+
+</script>
+<script>
+// Menampilkan foto dari folder terbit langsung dari Drive. Dipakai halaman galeri dan beranda.
+// Dua alamat, dan keduanya tidak didokumentasikan Google, jadi yang satu menjadi cadangan yang lain.
+const alamatGambar = (id, lebar) => ['https://lh3.googleusercontent.com/d/' + id + '=w' + lebar, 'https://drive.google.com/thumbnail?sz=w' + lebar + '&id=' + id];
+function pasangGambar(gambar, id, lebar, gagal) {
+  const pilih = alamatGambar(id, lebar); let i = 0;
+  gambar.onerror = () => { if (++i < pilih.length) gambar.src = pilih[i]; else gagal(); };
+  gambar.src = pilih[0];
+}
+// Kurator yang membuka galeri dari tab yang sama punya jalan kembali ke halaman terakhirnya.
+function alamatKurator() {
+  try { return sessionStorage.getItem('sesi') ? 'kurator.html' + (sessionStorage.getItem('asalGaleri') || '') : ''; } catch (e) { return ''; }
+}
+
+</script>
+<script>
+ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
+const $ = id => document.getElementById(id);
+let semua = [], tahun = '';
+if (alamatKurator()) { $('kurator').href = alamatKurator(); $('kurator').textContent = 'Kembali ke halaman kurator'; }
+
+function pesan(teks, ulang) {
+  const k = document.createElement('div'); k.className = 'kartu'; k.setAttribute('role', 'alert'); k.textContent = teks;
+  if (ulang) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Coba lagi'; b.onclick = muat; k.append(b); }
+  $('ket').hidden = true; $('daftar').replaceChildren(k);
+}
+const tanggal = t => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+async function muat() {
+  $('ket').hidden = false; $('ket').textContent = 'Memuat…'; $('daftar').replaceChildren();
+  let r;
+  try { r = await panggil('daftarGaleri'); } catch (e) { return pesan('Daftar galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
+  if (!r.ok) return pesan('Daftar galeri belum bisa dibuka. Coba lagi sebentar.', true);
+  semua = r.galeri; $('ket').hidden = semua.length > 0; $('ket').textContent = 'Belum ada galeri yang terbit. Coba buka lagi nanti.';
+  const ada = [...new Set(semua.map(g => g.tanggal.slice(0, 4)).filter(Boolean))].sort().reverse();
+  $('tahun').hidden = ada.length < 2;
+  $('tahun').replaceChildren(...['', ...ada].map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t || 'Semua'; b.dataset.t = t; b.onclick = () => { tahun = t; gambar(); }; return b; }));
+  gambar();
+}
+function gambar() {
+  for (const b of $('tahun').children) b.setAttribute('aria-pressed', String(b.dataset.t === tahun));
+  $('daftar').replaceChildren(...semua.filter(g => !tahun || g.tanggal.startsWith(tahun)).map(g => {
+    const a = document.createElement('a'), s = document.createElement('div'), i = document.createElement('img'), t = document.createElement('span'), b = document.createElement('b');
+    a.href = 'galeri.html?k=' + encodeURIComponent(g.kode); s.className = 'sampul'; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; pasangGambar(i, g.sampul, 240, () => i.remove());
+    b.textContent = g.nama; t.append(b, [g.jumlah + ' foto', tanggal(g.tanggal)].filter(Boolean).join(' · ')); s.append(i); a.append(s, t); return a;
+  }));
+}
+muat();
+</script>
+</body>
+</html>
