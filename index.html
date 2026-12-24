@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Halaman uji Rencana B: ditaruh di luar Google, tampilan mengikuti desain/Layar3 sampai Layar6.
-     HANYA untuk pengujian. "npm run rakit" mengisi klien, alamat server, dan acara ujinya. -->
+     HANYA untuk pengujian. "npm run rakit" mengisi klien dan alamat server. -->
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -55,14 +55,15 @@
   .tengah h1 { margin: 0; font-size: 30px; font-weight: 800; color: var(--tinta); }
   .centang { width: 88px; height: 88px; border-radius: 50%; background: var(--hijau); display: flex; align-items: center; justify-content: center; }
   @media (prefers-reduced-motion: reduce) { .batang i { transition: none; } .mengirim .batang i { animation: none; } }
+  .ganti { float: right; margin-left: 12px; text-decoration: none; } .tujuan b { overflow-wrap: anywhere; } .kartu a { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; font-weight: 800; font-size: 15px; color: var(--aksen); }
 </style>
 </head>
 <body>
 
 <main class="layar" id="pilih">
-  <div class="kepala"><a class="pulang" href="beranda.html">‹ Beranda</a>Pilih foto</div>
+  <div class="kepala"><a class="pulang" id="keBeranda" href="beranda.html">‹ Beranda</a>Pilih foto</div>
   <div class="isi">
-    <div class="tujuan"><small>Tujuan unggahan</small><b id="namaAcara">Acara uji · tanpa wajah orang</b><div class="segmen" id="segmen" hidden></div></div>
+    <div class="tujuan"><a class="pulang ganti" id="ganti" href="pilih.html">Ganti</a><small>Tujuan unggahan</small><b id="namaAcara"></b><div class="segmen" id="segmen" hidden></div></div>
     <div class="kartu abu" id="kabar" role="status" hidden></div>
     <div class="hitung"><b id="jumlah"></b><span class="redup" id="sisa"></span></div>
     <div class="batang"><i id="isiJatah"></i></div>
@@ -88,7 +89,7 @@
 <main class="layar" id="selesai" hidden>
   <div class="tengah">
     <div class="centang"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
-    <h1>Terima kasih!</h1><div id="ringkas" role="status"></div>
+    <h1 id="judulSelesai">Terima kasih!</h1><div id="ringkas" role="status"></div>
   </div>
   <div class="kaki" style="border:0"><button class="tombol" id="lagi">Tambah foto</button><div style="display:flex;justify-content:center;gap:28px;margin-top:8px"><a class="pulang" href="fotoku.html">Lihat foto saya</a><a class="pulang" href="beranda.html">Lihat galeri</a></div></div>
 </main>
@@ -247,6 +248,7 @@ async function kirimSatu(item) {
       }
       pernahKirim = true;
       const r = await panggil('simpanFoto', muatan(item));
+      if (r.acaraLain) item.acaraLain = r.acaraLain;   // foto yang sama sudah dikirim HP ini ke acara itu
       if (r.ok) return tandai(item, r.kode === 'DUPLIKAT' ? 'duplikat' : 'terkirim', r.kode);
       if (r.bolehUlang === false) return tandai(item, 'ditolak', r.kode); // KUOTA_HABIS, ACARA_DITUTUP, dst.
     } catch (e) {
@@ -287,9 +289,9 @@ async function simpanMini(id, base64) {
 </script>
 <script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
-// Dengan ?k=KODE (isi QR dari menu kurator) acaranya ditanyakan ke server. Tanpa itu memakai acara uji.
+// ?k=KODE adalah isi QR dari menu kurator. Tanpa kode, pengunjung diminta memilih acaranya dulu.
 const KODE = new URLSearchParams(location.search).get('k'), BAGIAN = new URLSearchParams(location.search).get('s');   // s = pilihan dari pilih.html
-let ACARA = KODE ? '' : 'UJI-15a4a554', SEGMEN = KODE ? '' : 'uji', BATAS = 10;
+let ACARA = '', SEGMEN = '', BATAS = 10, TERBIT = false;
 const $ = id => document.getElementById(id);
 
 // Awalan jenis HP supaya hasil uji di Sheet bisa dibedakan tanpa mencatat hal lain.
@@ -347,10 +349,12 @@ function gambarProses() {
   $('batal').disabled = berjalan && dibatalkan;
 }
 
-function kartu(warna, judul, isi, ulang) {
+const tautGaleri = () => { const a = document.createElement('a'); a.href = 'galeri.html?k=' + encodeURIComponent(KODE); a.textContent = 'Buka galeri'; return a; };
+function kartu(warna, judul, isi, ulang, tambahan) {
   const k = document.createElement('div'), b = document.createElement('b');
   k.className = 'kartu ' + warna; b.textContent = judul; k.append(b, isi);
   if (ulang) { const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Coba lagi'; t.onclick = mulai; k.append(t); }
+  if (tambahan) k.append(tambahan);
   $('kartu').append(k);
 }
 
@@ -369,7 +373,7 @@ async function mulai() {
     await kirim(f.item);
     f.state = f.item.state; f.kode = f.item.kode;
     if (['ditolak', 'duplikat'].includes(f.state)) hapusMini(f.item.uploadId);
-    f.ket = { terkirim: 'Terkirim · ' + Math.round((Date.now() - t) / 1000) + ' dtk', duplikat: 'Sudah pernah terkirim', gagal: 'Belum terkirim', ditolak: 'Ditolak' }[f.state];
+    f.ket = { terkirim: 'Terkirim · ' + Math.round((Date.now() - t) / 1000) + ' dtk', duplikat: f.item.acaraLain ? 'Sudah ada di ' + f.item.acaraLain : 'Sudah pernah terkirim', gagal: 'Belum terkirim', ditolak: 'Ditolak' }[f.state];
     if (f.state === 'terkirim') { sudah++; ingat.tulis(kunciJatah(ACARA), sudah); f.item.dataBase64 = ''; }
     if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis(kunciJatah(ACARA), sudah); }
     if (['KUOTA_HABIS', 'ACARA_DITUTUP', 'ACARA_TIDAK_ADA', 'SEGMEN_TIDAK_ADA'].includes(f.kode)) break;
@@ -378,9 +382,11 @@ async function mulai() {
 }
 
 function tulisRingkas() {
-  const n = foto.filter(f => f.state === 'terkirim').length, dobel = foto.filter(f => f.state === 'duplikat').length;
-  $('ringkas').textContent = n + ' foto terkirim. ' + (dobel ? dobel + ' foto sudah pernah terkirim sebelumnya. ' : '') +
-    'Sisa jatah perangkat ini ' + sisa() + ' foto. Foto akan tampil di galeri setelah dikurasi.';
+  const n = foto.filter(f => f.state === 'terkirim').length, dobel = foto.filter(f => f.state === 'duplikat'), lain = dobel.filter(f => f.item.acaraLain);
+  $('judulSelesai').textContent = n ? 'Terima kasih!' : 'Tidak ada foto baru';
+  $('ringkas').textContent = [n && n + ' foto terkirim.', dobel.length > lain.length && (dobel.length - lain.length) + ' foto sudah pernah terkirim ke acara ini, jadi tidak dikirim lagi.',
+    lain.length && lain.length + ' foto sudah kamu kirim ke ' + [...new Set(lain.map(f => f.item.acaraLain))].join(' dan ') + ', jadi tidak dikirim lagi. Kalau salah acara, hapus dulu lewat Foto saya, lalu kirim ulang ke sini.',
+    'Sisa jatah perangkat ini ' + sisa() + ' foto.', n && 'Foto akan tampil di galeri setelah dikurasi.'].filter(Boolean).join(' ');
 }
 
 function akhiri() {
@@ -394,7 +400,7 @@ function akhiri() {
   if (nomor(kode('KUOTA_HABIS'))) kartu('biru', 'Jatah foto habis', 'Perangkat ini sudah mengirim ' + BATAS + ' foto.');
   if (nomor(kode('DIBATALKAN'))) kartu('abu', 'Foto sudah kamu hapus', 'Foto ' + nomor(kode('DIBATALKAN')) + ' sudah dihapus lewat Foto saya, jadi tidak dikirim lagi. Pilih ulang fotonya kalau tetap ingin mengirimnya.');
   if (nomor(kode('SEGMEN_TIDAK_ADA'))) kartu('abu', 'Bagian acara ini sudah tidak dibuka', 'Muat ulang halaman, lalu pilih bagian yang lain.');
-  if (nomor(f => /^ACARA_/.test(f.kode || ''))) kartu('abu', 'Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.');
+  if (nomor(f => /^ACARA_/.test(f.kode || ''))) kartu('abu', 'Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.', false, TERBIT && tautGaleri());
 }
 
 // Yang belum terkirim tetap dipegang, lengkap dengan ID-nya. Yang sudah beres dilepas.
@@ -411,6 +417,17 @@ $('batal').onclick = () => { if (berjalan) { dibatalkan = true; gambarProses(); 
 addEventListener('pageshow', e => { if (e.persisted && !berjalan) { bacaJatah(); if ($('selesai').hidden) gambarPilih(); else tulisRingkas(); } });
 addEventListener('beforeunload', e => { if (berjalan) e.preventDefault(); });
 
+// Foto yang sudah dipilih hanya ada di halaman ini, jadi ditanya dulu sebelum pindah.
+function tahan(e) {
+  if (!foto.length) return;
+  e.preventDefault(); const ke = e.currentTarget.href, tetap = document.createElement('button'), ya = document.createElement('button');
+  kabar('Tinggalkan ' + foto.length + ' foto ini?', 'Foto yang kamu pilih belum terkirim. Kalau pindah, fotonya perlu dipilih lagi.');
+  ya.type = tetap.type = 'button'; ya.textContent = 'Ya, tinggalkan'; tetap.textContent = 'Tetap di sini';
+  ya.onclick = () => { foto.forEach(f => URL.revokeObjectURL(f.url)); foto = []; $('kabar').hidden = true; gambarPilih(); location.href = ke; }; tetap.onclick = () => { $('kabar').hidden = true; };
+  $('kabar').append(ya, tetap); scrollTo(0, 0); tetap.focus();
+}
+$('ganti').onclick = $('keBeranda').onclick = tahan;
+
 function kabar(judul, isi, ulang) {
   const b = document.createElement('b'); b.textContent = judul; $('kabar').replaceChildren(b, isi); $('kabar').hidden = false;
   if (ulang) { const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Coba lagi'; t.onclick = muatAcara; $('kabar').append(t); }
@@ -420,7 +437,8 @@ async function muatAcara() {
   let r; try { r = await panggil('cariAcara', KODE); } catch (e) { $('namaAcara').textContent = 'Kode ' + KODE; return kabar('Sinyal terputus', 'Acara belum bisa dimuat. Periksa sinyalmu.', true); }
   if (!r.ok) { $('namaAcara').textContent = 'Tidak ditemukan'; return kabar('Kode acara tidak dikenal', 'Pindai lagi QR di kartu, atau tanyakan ke panitia.'); }
   const a = r.acara; $('namaAcara').textContent = a.nama;
-  if (!a.dibuka) return kabar('Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.');
+  TERBIT = a.terbit;
+  if (!a.dibuka) { kabar('Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.' + (TERBIT ? '' : ' Galerinya belum terbit.')); if (TERBIT) $('kabar').append(tautGaleri()); return; }
   ACARA = a.id; BATAS = a.batas; SEGMEN = a.segmen.length ? (a.segmen.length === 1 ? a.segmen[0].id : '') : 'semua';
   if (a.segmen.some(s => s.id === BAGIAN)) SEGMEN = BAGIAN;
   sudah = Number(ingat.baca(kunciJatah(ACARA))) || 0;
@@ -429,7 +447,7 @@ async function muatAcara() {
     t.onclick = () => { SEGMEN = s.id; for (const x of $('segmen').children) x.setAttribute('aria-pressed', x === t); gambarPilih(); }; return t; }));
   gambarPilih();
 }
-KODE ? muatAcara() : gambarPilih();
+KODE ? muatAcara() : location.replace('pilih.html');
 </script>
 </body>
 </html>
