@@ -90,7 +90,7 @@
     <div class="centang"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
     <h1>Terima kasih!</h1><div id="ringkas" role="status"></div>
   </div>
-  <div class="kaki" style="border:0"><button class="tombol" id="lagi">Tambah foto</button><a class="pulang" href="beranda.html" style="display:flex;justify-content:center;margin-top:8px">Lihat galeri</a></div>
+  <div class="kaki" style="border:0"><button class="tombol" id="lagi">Tambah foto</button><div style="display:flex;justify-content:center;gap:28px;margin-top:8px"><a class="pulang" href="fotoku.html">Lihat foto saya</a><a class="pulang" href="beranda.html">Lihat galeri</a></div></div>
 </main>
 
 <script>
@@ -260,19 +260,40 @@ async function kirimSatu(item) {
 
 </script>
 <script>
+// Ingatan di browser pengirim: ID perangkat, jatah, dan gambar kecil foto yang dikirim.
+// Gambar kecil disimpan di sini karena foto yang belum tampil tidak boleh dikirim balik oleh server.
+// Ingatan browser bisa diblokir atau penuh. Halaman tetap jalan, hanya ingatannya yang hilang.
+const ingat = { baca(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                tulis(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+                hapus(k) { try { localStorage.removeItem(k); } catch (e) { /* diblokir */ } } };
+const KUNCI_PERANGKAT = 'uji-perangkat';
+
+const bacaMini = id => (ingat.baca('mini-' + id) || '').split('|')[1] || '';
+const hapusMini = id => ingat.hapus('mini-' + id);
+async function simpanMini(id, base64) {
+  try {
+    const g = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + base64)).blob());
+    const isi = Date.now() + '|data:image/jpeg;base64,' + await blobKeBase64(await keJpeg(g, 240, 0.6));
+    if (g.close) g.close();
+    if (ingat.tulis('mini-' + id, isi)) return;
+    // Penuh: buang 10 gambar kecil tertua, lalu coba sekali lagi.
+    Object.keys(localStorage).filter(k => k.startsWith('mini-')).sort((a, b) => parseInt(ingat.baca(a)) - parseInt(ingat.baca(b))).slice(0, 10).forEach(k => ingat.hapus(k));
+    ingat.tulis('mini-' + id, isi);
+  } catch (e) { /* tanpa gambar kecil, pengiriman fotonya tetap jalan */ }
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 // Dengan ?k=KODE (isi QR dari menu kurator) acaranya ditanyakan ke server. Tanpa itu memakai acara uji.
 const KODE = new URLSearchParams(location.search).get('k'), BAGIAN = new URLSearchParams(location.search).get('s');   // s = pilihan dari pilih.html
 let ACARA = KODE ? '' : 'UJI-15a4a554', SEGMEN = KODE ? '' : 'uji', BATAS = 10;
 const $ = id => document.getElementById(id);
 
-// Ingatan browser bisa diblokir. Halaman tetap jalan, hanya hitungannya yang mulai dari nol lagi.
-const ingat = { baca(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-                tulis(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* diblokir */ } } };
 // Awalan jenis HP supaya hasil uji di Sheet bisa dibedakan tanpa mencatat hal lain.
 const jenis = /iPhone|iPad/.test(navigator.userAgent) ? 'ip-' : /Android/.test(navigator.userAgent) ? 'an-' : 'pc-';
-const perangkat = ingat.baca('uji-perangkat') || jenis + uuidV4();
-ingat.tulis('uji-perangkat', perangkat);
+const perangkat = ingat.baca(KUNCI_PERANGKAT) || jenis + uuidV4();
+ingat.tulis(KUNCI_PERANGKAT, perangkat);
 let sudah = Number(ingat.baca('uji-sudah-' + ACARA)) || 0;
 
 let foto = [], berjalan = false, dibatalkan = false;
@@ -335,10 +356,12 @@ async function mulai() {
     if (!['antre', 'gagal'].includes(f.state)) continue;
     const t = Date.now(); f.state = 'mengirim'; f.ket = 'Mengirim…'; gambarProses();
     try {
-      f.item = f.item || await siapkan(f.file, { acaraId: ACARA, segmen: SEGMEN, perangkat: perangkat });
+      // Gambar kecil disimpan sebelum mengirim, jadi tetap ada kalau halaman tertutup di tengah jalan.
+      if (!f.item) { f.item = await siapkan(f.file, { acaraId: ACARA, segmen: SEGMEN, perangkat: perangkat }); await simpanMini(f.item.uploadId, f.item.dataBase64); }
     } catch (e) { f.state = 'ditolak'; f.kode = 'FILE_TIDAK_VALID'; f.ket = 'Bukan foto'; continue; }
     await kirim(f.item);
     f.state = f.item.state; f.kode = f.item.kode;
+    if (['ditolak', 'duplikat'].includes(f.state)) hapusMini(f.item.uploadId);
     f.ket = { terkirim: 'Terkirim · ' + Math.round((Date.now() - t) / 1000) + ' dtk', duplikat: 'Sudah pernah terkirim', gagal: 'Belum terkirim', ditolak: 'Ditolak' }[f.state];
     if (f.state === 'terkirim') { sudah++; ingat.tulis('uji-sudah-' + ACARA, sudah); f.item.dataBase64 = ''; }
     if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis('uji-sudah-' + ACARA, sudah); }
