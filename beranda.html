@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Beranda galeri (layar 10): daftar semua galeri yang sedang terbit, bisa dibuka tanpa akun.
+<!-- Halaman utama (Main dan layar 10): sambutan, menu, dan daftar galeri yang sedang terbit. Bisa dibuka tanpa akun.
      Teks dari server selalu dipasang sebagai teks, tidak pernah sebagai HTML. -->
 <html lang="id">
 <head>
@@ -10,32 +10,54 @@
 <title>Galeri Kenangan · SMAN 4 Jember</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --aksen: #1D4ED8; --tinta: #0B1F4D; --redup: #475569; --lembut: #EAF1FF; }
+  :root { --aksen: #1D4ED8; --tinta: #0A0A0A; --redup: #404040; --lembut: #EAF1FF; --halus: cubic-bezier(.22,1,.36,1); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+  body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.55 'Plus Jakarta Sans', system-ui, sans-serif; }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
-  main { display: flex; flex-direction: column; max-width: 1100px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); }
-  .merek { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; font-weight: 600; } .merek i { width: 36px; height: 36px; border-radius: 10px; background: var(--aksen); color: #fff; font-style: normal; font-weight: 800; font-size: 14px; line-height: 36px; text-align: center; }
-  h1 { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.15; } p { margin: 8px 0 16px; color: var(--redup); }
-  .keping { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; } .keping button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 14px; font-weight: 600; } .keping [aria-pressed=true] { background: var(--aksen); color: #fff; }
-  #daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 12px; }
+  .atas { border-bottom: 1px solid #E2E8F0; } .atas .baris-atas { max-width: 1100px; margin: 0 auto; padding: 0 12px 0 24px; font-weight: 800; } .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--aksen); color: #fff; font-style: normal; font-size: 14px; line-height: 36px; text-align: center; }
+  #sambutan { display: flex; flex-direction: column; gap: 16px; max-width: 520px; min-height: min(690px, calc(100vh - 62px)); margin: 0 auto; padding: 24px 24px 0; }
+  .mata { font-size: 13px; font-weight: 800; letter-spacing: .08em; } h1 { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.12; } h2 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; } p { margin: 0; color: var(--redup); }
+  #terbaru { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #terbaru a, #terbaru i { display: block; height: 110px; border-radius: 12px; overflow: hidden; background: #C7D7F5; } #terbaru :nth-child(even) { background: #B7CBF0; } #terbaru img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tombol { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 16px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 17px; text-decoration: none; transition: transform .25s var(--halus), box-shadow .25s ease, border-color .25s ease, background-color .25s ease; } .tombol.garis { min-height: 48px; margin-top: 10px; border: 2px solid #CBD5E1; background: #fff; color: var(--tinta); font-size: 15px; }
+  @media (hover: hover) { .tombol:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(29,78,216,.28); } .tombol.garis:hover { border-color: var(--tinta); background: #F5F8FF; box-shadow: none; } } .tombol:active { transform: scale(.98); }
+  .gulir { display: flex; flex-direction: column; align-items: center; margin-top: auto; padding: 12px 0 20px; color: var(--tinta); font-size: 14px; font-weight: 600; text-decoration: none; }
+  #galeri { border-top: 1px solid #E2E8F0; scroll-margin-top: 61px; } #galeri > div { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; margin: 0 auto; padding: 32px 24px calc(28px + env(safe-area-inset-bottom)); } #galeri .garis { width: 100%; max-width: 472px; margin: 0; }
+  .keping { display: flex; flex-wrap: wrap; gap: 8px; } .keping button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 14px; font-weight: 600; } .keping [aria-pressed=true] { background: var(--aksen); color: #fff; }
+  #daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; padding-top: 4px; }
   #daftar a { display: flex; align-items: center; gap: 14px; min-width: 0; color: var(--tinta); text-decoration: none; } #daftar span { min-width: 0; font-size: 14px; color: var(--redup); overflow-wrap: anywhere; } #daftar b { display: block; font-size: 17px; font-weight: 800; color: var(--tinta); }
   .sampul { flex: none; width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: #C7D7F5; } .sampul img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .kartu { border-radius: 16px; padding: 14px 16px; background: #FEF3C7; color: #78350F; } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
-  footer { margin-top: auto; padding-top: 32px; text-align: center; } footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--aksen); font-size: 14px; font-weight: 600; }
+  footer { display: flex; flex-direction: column; align-items: center; padding-top: 18px; } footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    @keyframes naikHalus { from { opacity: 0; transform: translateY(28px); } } @keyframes turunNaik { 50% { transform: translateY(5px); } }
+    #sambutan > * { animation: naikHalus .85s var(--halus) both; } #sambutan > :nth-child(2) { animation-delay: .1s; } #sambutan > :nth-child(3) { animation-delay: .18s; } #sambutan > :nth-child(4) { animation-delay: .28s; } #sambutan > :nth-child(5) { animation-delay: .42s; } #sambutan > :nth-child(6) { animation-delay: .55s; } .gulir svg { animation: turunNaik 2.4s ease-in-out 1.4s infinite; }
+    @supports (animation-timeline: view()) { #daftar a, #galeri h2 { animation: naikHalus linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .tombol { transition: none; } }
 </style>
 </head>
-<body>
+<body id="atas">
+<header class="atas"><i class="logo" aria-hidden="true">S4</i><span>SMAN 4 Jember</span></header>
 <main>
-  <div class="merek"><i aria-hidden="true">S4</i>SMAN 4 Jember</div>
-  <h1>Galeri Kenangan</h1>
-  <p>Momen dari setiap acara sekolah, untuk siswa, guru, orang tua, dan alumni.</p>
-  <div id="tahun" class="keping" role="group" aria-label="Pilih tahun" hidden></div>
-  <div id="ket" role="status">Memuat…</div>
-  <div id="daftar"></div>
-  <footer><a id="kurator" href="kurator.html">Masuk kurator</a></footer>
+  <section id="sambutan">
+    <div class="mata">GALERI KENANGAN</div>
+    <h1>Momen kita, dalam satu galeri</h1>
+    <p>Unggah foto terbaikmu dari acara sekolah. Yang terpilih akan tampil di sini, untuk dikenang siswa, guru, orang tua, dan alumni.</p>
+    <div id="terbaru"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div><a class="tombol" href="pilih.html">Unggah momenmu</a><a class="tombol garis" href="galeri.html">Lihat semua foto</a></div>
+    <a class="gulir" href="#galeri">Gulir untuk melihat galeri per acara<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
+  </section>
+  <section id="galeri"><div>
+    <h2>Galeri per acara</h2>
+    <p>Hanya foto yang sudah dikurasi.</p>
+    <div id="tahun" class="keping" role="group" aria-label="Pilih tahun" hidden></div>
+    <div id="ket" role="status">Memuat…</div>
+    <div id="daftar"></div>
+    <footer><a href="galeri.html">Lihat semua foto</a><a href="galeri.html#ajukan">Ajukan penghapusan foto</a><a id="kurator" href="kurator.html">Masuk kurator</a></footer>
+  </div></section>
 </main>
 
 <script>
@@ -220,15 +242,68 @@ function alamatKurator() {
 
 </script>
 <script>
+// Menu pengunjung yang turun dari atas (layar 17). Butuh gambar-drive.js (alamatKurator).
+// pasangMenu(kepala): menambah tombol menu dan panelnya ke elemen <header class="atas"> milik halaman.
+function pasangMenu(kepala) {
+  const gaya = document.createElement('style'), diGaleri = /galeri\.html$/.test(location.pathname);
+  gaya.textContent = `
+  .atas { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .atas .baris-atas { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 60px; background: #fff; }
+  .pemicu { position: relative; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .pemicu span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); }
+  .pemicu .x { opacity: 0; transform: rotate(-90deg); } .menu-buka .pemicu .x { opacity: 1; transform: none; } .menu-buka .pemicu .garis3 { opacity: 0; transform: rotate(90deg); }
+  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(10,10,10,.38); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
+  .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; padding-bottom: 64px; overflow: hidden; pointer-events: none; }
+  .laci nav { max-height: calc(100vh - 60px); overflow: auto; background: #fff; border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
+  .menu-buka .laci nav { transform: none; visibility: visible; pointer-events: auto; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s; }
+  .laci div { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 6px 24px 24px; }
+  .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #E2E8F0; color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }
+  .laci a.kecil { justify-content: center; margin-top: 12px; border: 0; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .menu-buka .laci a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms + 140ms); }
+  @media (prefers-reduced-motion: reduce) { .pemicu span, .tirai, .laci nav, .menu-buka .laci nav, .laci a { transition: none; } }`;
+  document.head.append(gaya);
+
+  const garis = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const baris = document.createElement('div'), tombol = document.createElement('button'), tirai = document.createElement('button'), laci = document.createElement('div');
+  baris.className = 'baris-atas'; baris.append(...kepala.childNodes, tombol);
+  tombol.type = tirai.type = 'button'; tombol.className = 'pemicu'; tombol.setAttribute('aria-label', 'Menu'); tombol.setAttribute('aria-controls', 'menu');
+  tombol.innerHTML = `<span class="garis3">${garis('M4 7h16M4 12h16M4 17h16')}</span><span class="x">${garis('M6 6l12 12M18 6L6 18')}</span>`;
+  tirai.className = 'tirai'; tirai.tabIndex = -1; tirai.setAttribute('aria-label', 'Tutup menu');
+  laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
+  const kurator = alamatKurator();
+  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'galeri.html'], ['Galeri per acara', 'beranda.html#galeri'],
+    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'galeri.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
+    const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
+    if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
+    laci.querySelector('div').append(a);
+  });
+  const atur = buka => { kepala.classList.toggle('menu-buka', buka); tombol.setAttribute('aria-expanded', String(buka)); };
+  tombol.onclick = () => atur(!kepala.classList.contains('menu-buka'));
+  tirai.onclick = () => atur(false);
+  laci.onclick = e => { if (e.target.closest('a')) atur(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && kepala.classList.contains('menu-buka')) { atur(false); tombol.focus(); } });
+  kepala.append(tirai, laci, baris); atur(false);
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 const $ = id => document.getElementById(id);
 let semua = [], tahun = '';
 if (alamatKurator()) { $('kurator').href = alamatKurator(); $('kurator').textContent = 'Kembali ke halaman kurator'; }
+pasangMenu(document.querySelector('header'));
+
+// Jeda klik 0,7 detik: ketukan kedua yang terlalu cepat tidak ikut membuka halaman lain.
+let boleh = 0;
+addEventListener('click', e => {
+  if (!e.target.closest('a,button')) return;
+  if (Date.now() < boleh) { e.preventDefault(); e.stopPropagation(); } else boleh = Date.now() + 700;
+}, true);
 
 function pesan(teks, ulang) {
   const k = document.createElement('div'); k.className = 'kartu'; k.setAttribute('role', 'alert'); k.textContent = teks;
   if (ulang) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Coba lagi'; b.onclick = muat; k.append(b); }
-  $('ket').hidden = true; $('daftar').replaceChildren(k);
+  $('ket').hidden = true; $('terbaru').hidden = true; $('daftar').replaceChildren(k);
 }
 const tanggal = t => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
@@ -238,6 +313,11 @@ async function muat() {
   try { r = await panggil('daftarGaleri'); } catch (e) { return pesan('Daftar galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
   if (!r.ok) return pesan('Daftar galeri belum bisa dibuka. Coba lagi sebentar.', true);
   semua = r.galeri; $('ket').hidden = semua.length > 0; $('ket').textContent = 'Belum ada galeri yang terbit. Coba buka lagi nanti.';
+  $('terbaru').hidden = !r.terbaru.length;
+  $('terbaru').replaceChildren(...r.terbaru.map(f => {
+    const a = document.createElement('a'), i = document.createElement('img');
+    a.href = 'galeri.html#lihat-' + f.id; a.setAttribute('aria-label', 'Buka foto dari ' + f.nama); i.alt = ''; pasangGambar(i, f.id, 320, () => i.remove()); a.append(i); return a;
+  }));
   const ada = [...new Set(semua.map(g => g.tanggal.slice(0, 4)).filter(Boolean))].sort().reverse();
   $('tahun').hidden = ada.length < 2;
   $('tahun').replaceChildren(...['', ...ada].map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t || 'Semua'; b.dataset.t = t; b.onclick = () => { tahun = t; gambar(); }; return b; }));
