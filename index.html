@@ -261,6 +261,14 @@ async function kirimSatu(item) {
   return tandai(item, 'gagal');
 }
 
+/** Waktu dari server ditulis menurut jam Jember, apa pun pengaturan HP-nya. Contoh: "26 Des 2026 08.00 WIB". */
+function waktuWib(ms) {
+  const d = new Date(ms), z = { timeZone: 'Asia/Jakarta' };
+  return d.toLocaleDateString('id-ID', { ...z, day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { ...z, hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+/** Tutup tepat tengah malam ditulis 23.59 hari sebelumnya, supaya harinya tidak salah dibaca. */
+const tutupWib = ms => waktuWib((ms + 7 * 3600e3) % 864e5 ? ms : ms - 60000);
+
 </script>
 <script>
 // Ingatan di browser pengirim: ID perangkat, jatah, dan gambar kecil foto yang dikirim.
@@ -502,6 +510,7 @@ async function muatAcara() {
   if (!r.ok) { $('namaAcara').textContent = 'Tidak ditemukan'; return kabar('Kode acara tidak dikenal', 'Pindai lagi QR di kartu, atau tanyakan ke panitia.'); }
   const a = r.acara; $('namaAcara').textContent = a.nama;
   TERBIT = a.terbit;
+  if (a.bukaMs) return kabar('Belum dibuka', 'Pengumpulan foto dibuka ' + waktuWib(a.bukaMs) + '. Buka lagi halaman ini saat itu.', true);
   if (!a.dibuka) { kabar('Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.' + (TERBIT ? '' : ' Galerinya belum terbit.')); if (TERBIT) $('kabar').append(tautGaleri()); return; }
   ACARA = a.id; BATAS = a.batas; SEGMEN = a.segmen.length ? (a.segmen.length === 1 ? a.segmen[0].id : '') : 'semua';
   if (a.segmen.some(s => s.id === BAGIAN)) SEGMEN = BAGIAN;
