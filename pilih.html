@@ -201,6 +201,14 @@ async function kirimSatu(item) {
   return tandai(item, 'gagal');
 }
 
+/** Waktu dari server ditulis menurut jam Jember, apa pun pengaturan HP-nya. Contoh: "26 Des 2026 08.00 WIB". */
+function waktuWib(ms) {
+  const d = new Date(ms), z = { timeZone: 'Asia/Jakarta' };
+  return d.toLocaleDateString('id-ID', { ...z, day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { ...z, hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+/** Tutup tepat tengah malam ditulis 23.59 hari sebelumnya, supaya harinya tidak salah dibaca. */
+const tutupWib = ms => waktuWib((ms + 7 * 3600e3) % 864e5 ? ms : ms - 60000);
+
 </script>
 <script>
 // Menampilkan foto dari folder terbit langsung dari Drive. Dipakai halaman galeri dan beranda.
@@ -267,8 +275,6 @@ ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcB
 const $ = id => document.getElementById(id);
 pasangMenu(document.querySelector('header'));
 function buat(jenis, sifat, ...isi) { const e = Object.assign(document.createElement(jenis), sifat); e.append(...isi); return e; }
-// tutupMs = tengah malam sesudah hari terakhir, jadi yang ditulis menit terakhirnya. Selalu waktu Jember.
-const jam = ms => { const d = new Date(ms - 60000), z = { timeZone: 'Asia/Jakarta' }; return d.toLocaleDateString('id-ID', { ...z, day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('id-ID', { ...z, hour: '2-digit', minute: '2-digit' }); };
 
 function pesan(teks, ulang) {
   const k = buat('div', { className: ulang ? 'kartu' : 'kartu abu', textContent: teks }); k.setAttribute('role', 'alert');
@@ -285,7 +291,7 @@ async function muat() {
   $('daftar').replaceChildren(...r.acara.map(a => {
     const ke = s => 'index.html?k=' + encodeURIComponent(a.kode) + (s ? '&s=' + encodeURIComponent(s) : '');
     return buat('section', { className: 'acara' }, buat('div', {}, buat('h2', { textContent: a.nama }), buat('span', { className: 'lencana', textContent: 'Dibuka' })),
-      buat('small', { textContent: a.tutupMs ? 'Ditutup ' + jam(a.tutupMs) + ' WIB' : 'Dibuka sampai ditutup panitia' }),
+      buat('small', { textContent: a.tutupMs ? 'Ditutup ' + tutupWib(a.tutupMs) : 'Dibuka sampai ditutup panitia' }),
       buat('div', { className: 'bagian' }, ...(a.segmen.length ? a.segmen : [{ id: '', nama: 'Seluruh acara' }]).map(s => buat('a', { href: ke(s.id), textContent: s.nama }))));
   }));
 }
