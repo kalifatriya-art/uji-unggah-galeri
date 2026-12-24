@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Galeri satu acara untuk umum (layar 11) dan penampil foto (layar 12). Dibuka lewat galeri.html?k=KODE.
+<!-- Galeri satu acara untuk umum (layar 11), penampil foto (layar 12), dan permintaan penghapusan (layar 20). Dibuka lewat galeri.html?k=KODE.
      Foto diambil langsung dari Drive, bukan lewat server, jadi pengunjung galeri tidak merebut jatah server.
      Teks dari server selalu dipasang sebagai teks, tidak pernah sebagai HTML. -->
 <html lang="id">
@@ -31,6 +31,15 @@
   .bilah { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px; font-weight: 600; } .bilah button, .bilah a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 26px; text-decoration: none; }
   #bidang { position: relative; flex: 1; min-height: 0; touch-action: pan-y pinch-zoom; } #bidang img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } #bidang p { position: absolute; inset: 45% 24px auto; margin: 0; text-align: center; }
   .bawah { display: flex; justify-content: space-between; padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); } .bawah button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font-weight: 600; } .bawah button:disabled { opacity: .35; cursor: default; }
+  .tautan { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--aksen); font-weight: 700; font-size: 14px; text-decoration: underline; } #minta { margin-top: 14px; }
+  #mintaIni { align-self: center; min-height: 44px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); padding: 0 12px; border: 0; background: none; color: #fff; font-size: 14px; font-weight: 600; text-decoration: underline; }
+  #ajakan { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 8px 16px; border-radius: 16px; background: #DBE6FE; font-weight: 600; } .kartu.biru { background: var(--lembut); color: var(--tinta); }
+  #ajukan { display: flex; flex-direction: column; gap: 18px; max-width: 520px; min-height: 100vh; min-height: 100dvh; padding: 0 0 0; } #ajukan > div, #ajukan > fieldset { margin: 0 24px; } #ajukan p { margin: 0; }
+  #ajukan .kepala { display: flex; align-items: center; gap: 4px; margin: 0; padding: 12px 24px 0 12px; } .kepala h1 { font-size: 18px; } .kepala button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+  .label, legend { display: block; margin-bottom: 6px; padding: 0; font-weight: 600; font-size: 14px; } fieldset { padding: 0; border: 0; min-width: 0; } fieldset label { display: flex; align-items: center; gap: 14px; min-height: 44px; } fieldset input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--aksen); }
+  .dimaksud { display: flex; align-items: center; gap: 12px; color: var(--redup); } .dimaksud img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; background: #C7D7F5; }
+  #kontak { width: 100%; height: 48px; padding: 0 14px; border: 2px solid #E2E8F0; border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 16px; } #ajukan .kecil { font-size: 13px; color: var(--redup); }
+  #ajukan .kaki { position: sticky; bottom: 0; margin: auto 0 0; padding: 14px 24px calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid #E2E8F0; background: #fff; } .tombol { width: 100%; min-height: 52px; border: 0; border-radius: 16px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 16px; } .tombol:disabled { background: #E2E8F0; color: #475569; cursor: default; }
   @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { #kisi button { animation: naik linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; } @keyframes naik { from { opacity: .2; transform: translateY(28px); } } } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
@@ -41,13 +50,17 @@
   <h1 id="nama">Galeri</h1>
   <p id="ket" role="status">Memuat…</p>
   <div id="segmen" class="keping" role="group" aria-label="Pilih bagian acara" hidden></div>
+  <div id="ajakan" role="status" hidden><span>Ketuk foto yang ingin diajukan</span><button type="button" class="tautan" id="batalMinta">Batal</button></div>
   <div id="kisi"></div>
+  <button type="button" class="tautan" id="minta" hidden>Ajukan penghapusan foto</button>
 </main>
+<main id="ajukan" hidden></main>
 <div id="penampil" role="dialog" aria-modal="true" aria-label="Penampil foto" hidden>
   <div class="bilah"><button type="button" id="tutup" aria-label="Tutup">×</button><span id="urutan" role="status"></span>
     <a id="unduh" aria-label="Unduh foto" target="_blank" rel="noopener"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a></div>
   <div id="bidang"></div>
   <div class="bawah"><button type="button" id="mundur">‹ Sebelumnya</button><button type="button" id="maju">Berikutnya ›</button></div>
+  <button type="button" id="mintaIni">Ajukan penghapusan foto ini</button>
 </div>
 
 <script>
@@ -219,7 +232,7 @@ async function kirimSatu(item) {
 <script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 const $ = id => document.getElementById(id), kode = new URLSearchParams(location.search).get('k') || '';
-let galeri = null, pilihan = '', tampil = [], kolom = 0, asal = null;
+let galeri = null, pilihan = '', tampil = [], kolom = 0, asal = null, memilih = false;
 
 // Dua alamat gambar Drive. Keduanya tidak didokumentasikan Google, jadi yang satu menjadi cadangan yang lain.
 const alamat = (id, lebar) => ['https://lh3.googleusercontent.com/d/' + id + '=w' + lebar, 'https://drive.google.com/thumbnail?sz=w' + lebar + '&id=' + id];
@@ -232,7 +245,7 @@ function pasang(gambar, id, lebar, gagal) {
 function pesan(teks, ulang) {
   const k = document.createElement('div'); k.className = 'kartu'; k.setAttribute('role', 'alert'); k.textContent = teks;
   if (ulang) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Coba lagi'; b.onclick = muat; k.append(b); }
-  $('ket').textContent = ''; $('kisi').replaceChildren(k);
+  $('ket').textContent = ''; $('minta').hidden = true; $('kisi').replaceChildren(k);
 }
 const tanggal = t => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
@@ -258,11 +271,12 @@ function gambarKisi() {
   kolom = jumlahKolom(); const wadah = Array.from({ length: kolom }, () => document.createElement('div'));
   tampil.forEach((f, i) => {
     const b = document.createElement('button'), g = document.createElement('img');
-    b.type = 'button'; b.setAttribute('aria-label', 'Buka foto ' + (i + 1)); b.onclick = () => { asal = i; location.hash = 'foto-' + (i + 1); };
+    b.type = 'button'; b.setAttribute('aria-label', 'Buka foto ' + (i + 1)); b.onclick = () => { if (memilih) return location.replace('#ajukan-' + f.id); asal = i; location.hash = 'foto-' + (i + 1); };
     g.alt = ''; g.loading = 'lazy'; g.decoding = 'async'; g.onload = () => b.classList.add('jadi');
     pasang(g, f.id, 480, () => { b.classList.add('rusak'); b.replaceChildren('Foto belum bisa dimuat'); });
     b.append(g); wadah[i % kolom].append(b);
   });
+  $('minta').hidden = !tampil.length;
   $('kisi').replaceChildren(...wadah);
 }
 const jumlahKolom = () => innerWidth < 640 ? 2 : innerWidth < 960 ? 3 : 4;
@@ -271,6 +285,10 @@ addEventListener('resize', () => { if (galeri && jumlahKolom() !== kolom) gambar
 /* ----- penampil. Memakai hash, jadi tombol kembali di HP menutup foto, bukan meninggalkan galeri. ----- */
 let ini = -1;
 function bacaHash() {
+  const a = galeri && /^#ajukan(?:-([\w-]+))?$/.exec(location.hash), diminta = a && a[1] && galeri.foto.find(f => f.id === a[1]);
+  memilih = !!a && !diminta && galeri.foto.length > 0; $('ajakan').hidden = !memilih; $('utama').hidden = !!diminta; $('ajukan').hidden = !diminta;
+  if (memilih) scrollTo(0, 0);
+  if (diminta) layarAjukan(diminta);
   const m = /^#foto-(\d+)$/.exec(location.hash), i = m && galeri ? m[1] - 1 : -1;
   if (!tampil[i]) {
     if (ini < 0) return;
@@ -283,15 +301,67 @@ function bacaHash() {
   $('unduh').href = 'https://drive.google.com/uc?export=download&id=' + tampil[i].id;
   const g = document.createElement('img'), t = document.createElement('p'); g.alt = 'Foto ' + (i + 1); t.textContent = 'Memuat foto…'; g.onload = () => t.remove();
   $('bidang').replaceChildren(t, g); pasang(g, tampil[i].id, 1600, () => { g.remove(); t.textContent = 'Foto ini belum bisa dimuat.'; });
+  $('mintaIni').onclick = () => location.replace('#ajukan-' + tampil[i].id);
   if (tampil[i + 1]) new Image().src = alamat(tampil[i + 1].id, 1600)[0];
   if (baru) $('tutup').focus();
 }
 const geser = n => { if (ini >= 0 && tampil[ini + n]) location.replace('#foto-' + (ini + n + 1)); };
 // Dibuka dari kisi: mundur satu langkah. Dibuka langsung lewat tautan foto: tidak ada langkah untuk dimundurkan.
-$('tutup').onclick = () => { if (asal !== null) { asal = null; history.back(); } else { history.replaceState(null, '', location.pathname + location.search); bacaHash(); } };
+const keluar = () => { if (asal !== null) { asal = null; history.back(); } else { history.replaceState(null, '', location.pathname + location.search); bacaHash(); } };
+$('tutup').onclick = keluar; $('batalMinta').onclick = keluar;
+$('minta').onclick = () => { asal = 0; location.hash = 'ajukan'; };
 $('mundur').onclick = () => geser(-1); $('maju').onclick = () => geser(1);
 addEventListener('hashchange', bacaHash);
 addEventListener('keydown', e => { if (ini < 0) return; if (e.key === 'Escape') $('tutup').click(); if (e.key === 'ArrowLeft') geser(-1); if (e.key === 'ArrowRight') geser(1); });
+
+/* ----- layar 20: ajukan penghapusan ----- */
+const ALASAN = { SAYA: 'Ini foto saya dan saya tidak ingin tampil', ANAK: 'Ini foto anak saya', TIDAK_PANTAS: 'Foto tidak pantas atau mengganggu', LAINNYA: 'Lainnya' };
+const idMinta = {};   // satu ID per foto, dipakai pada semua percobaan ulang, jadi permintaan tidak tercatat ganda
+function buat(jenis, sifat, ...isi) { const e = Object.assign(document.createElement(jenis), sifat); e.append(...isi.filter(Boolean)); return e; }
+function kepalaAjukan() {
+  const b = buat('button', { type: 'button', onclick: keluar }); b.setAttribute('aria-label', 'Kembali');
+  b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  return buat('div', { className: 'kepala' }, b, buat('h1', { textContent: 'Ajukan penghapusan' }));
+}
+function layarAjukan(f) {
+  const foto = buat('img', { alt: 'Foto yang dimaksud' }), galat = buat('div', {}), kontak = buat('input', { id: 'kontak', maxLength: 100, placeholder: 'Email atau nomor WhatsApp', autocomplete: 'off' });
+  pasang(foto, f.id, 480, () => {});
+  const alasan = buat('fieldset', { onchange: () => galat.replaceChildren() }, buat('legend', { textContent: 'Alasan' }), ...Object.entries(ALASAN).map(([k, v]) => buat('label', {}, buat('input', { type: 'radio', name: 'alasan', value: k }), v)));
+  const lapor = teks => { const k = buat('div', { className: 'kartu', textContent: teks }); k.setAttribute('role', 'alert'); galat.replaceChildren(k); k.scrollIntoView({ block: 'nearest' }); };
+  const kirim = buat('button', { type: 'button', className: 'tombol', textContent: 'Kirim permintaan', onclick: async () => {
+    const pilih = alasan.querySelector('input:checked');
+    if (!pilih) return lapor('Pilih alasannya dulu.');
+    kirim.disabled = true; kirim.textContent = 'Mengirim…'; galat.replaceChildren();
+    const isi = { id: idMinta[f.id] = idMinta[f.id] || uuidV4(), kode, foto: f.id, alasan: pilih.value, kontak: kontak.value.trim() };
+    let r = null;
+    // Gangguan sesaat diulang sendiri dengan ID yang sama. Sinyal putus diserahkan ke pengunjung.
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise(x => setTimeout(x, 1500 * i));
+      try { r = await panggil('ajukanPenghapusan', isi); } catch (e) { r = null; break; }
+      if (r.ok || !r.bolehUlang) break;
+    }
+    kirim.disabled = false; kirim.textContent = 'Kirim permintaan';
+    const lenyap = r && ['FOTO_TIDAK_ADA', 'BELUM_TERBIT', 'ACARA_TIDAK_ADA'].includes(r.kode);
+    if (!r || !(r.ok || lenyap)) { const t = r ? 'Permintaan belum selesai diproses. Tekan Kirim permintaan lagi.' : 'Permintaan belum terkirim. Periksa sinyalmu, lalu tekan lagi.'; if (kirim.isConnected) lapor(t); return; }
+    galeri.foto = galeri.foto.filter(x => x !== f); gambarKisi();
+    if (kirim.isConnected && location.hash === '#ajukan-' + f.id) layarTerkirim(lenyap ? 'LENYAP' : r.kode, isi.kontak); else bacaHash();
+  } });
+  $('ajukan').replaceChildren(kepalaAjukan(),
+    buat('div', {}, buat('span', { className: 'label', textContent: 'Foto yang dimaksud' }), buat('div', { className: 'dimaksud' }, foto, buat('div', {}, buat('div', { textContent: 'Dipilih dari galeri' }), buat('button', { type: 'button', className: 'tautan', textContent: 'Ganti foto', onclick: () => location.replace('#ajukan') })))),
+    alasan, buat('div', {}, buat('label', { className: 'label', htmlFor: 'kontak', textContent: 'Kontak (opsional)' }), kontak),
+    buat('div', {}, buat('p', { className: 'kecil', textContent: 'Foto disembunyikan sementara selama diperiksa kurator. Kontak dipakai hanya untuk memberi kabar.' })), galat, buat('div', { className: 'kaki' }, kirim));
+  scrollTo(0, 0);
+}
+function layarTerkirim(hasil, kontak) {
+  const isi = { DITERIMA: ['Foto sudah disembunyikan', 'Kurator akan memeriksa permintaanmu. Selama itu fotonya tidak tampil di galeri.' + (kontak ? ' Kurator bisa mengabarimu lewat kontak yang kamu isi.' : '')],
+    SUDAH_DIAJUKAN: ['Foto sudah disembunyikan', 'Foto ini sudah lebih dulu diajukan orang lain dan sedang diperiksa kurator.' + (kontak ? ' Kontakmu tidak ikut tercatat.' : '')],
+    LENYAP: ['Foto sudah tidak ada di galeri', 'Fotonya sudah tidak tampil, jadi tidak perlu diajukan lagi.'] }[hasil];
+  const k = buat('div', { className: 'kartu biru' }, buat('b', { textContent: isi[0] }), buat('p', { textContent: isi[1] })); k.setAttribute('role', 'status');
+  const b = buat('button', { type: 'button', className: 'tombol', textContent: 'Kembali ke galeri', onclick: keluar });
+  $('ajukan').replaceChildren(kepalaAjukan(), k, buat('div', {}, buat('p', { className: 'kecil', textContent: 'Foto yang sudah telanjur diunduh orang lain tidak bisa ditarik.' })), buat('div', { className: 'kaki' }, b));
+  scrollTo(0, 0); b.focus();
+}
+
 let sentuh = null;
 $('bidang').addEventListener('touchstart', e => { sentuh = e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.05) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 $('bidang').addEventListener('touchend', e => { if (!sentuh) return; const x = e.changedTouches[0].clientX - sentuh[0], y = e.changedTouches[0].clientY - sentuh[1]; sentuh = null; if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) geser(x < 0 ? 1 : -1); });
