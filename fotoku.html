@@ -257,7 +257,7 @@ async function simpanMini(id, base64) {
 // Menu pengunjung yang turun dari atas (layar 17). Butuh gambar-drive.js (alamatKurator).
 // pasangMenu(kepala): menambah tombol menu dan panelnya ke elemen <header class="atas"> milik halaman.
 function pasangMenu(kepala) {
-  const gaya = document.createElement('style'), diGaleri = /galeri\.html$/.test(location.pathname);
+  const gaya = document.createElement('style'), diGaleri = !!document.getElementById('penampil');
   gaya.textContent = `
   .atas { position: sticky; top: 0; z-index: 3; background: #fff; }
   .atas .baris-atas { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 60px; background: #fff; }
@@ -283,8 +283,8 @@ function pasangMenu(kepala) {
   tirai.className = 'tirai'; tirai.tabIndex = -1; tirai.setAttribute('aria-label', 'Tutup menu');
   laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
   const kurator = alamatKurator();
-  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'galeri.html'], ['Galeri per acara', 'beranda.html#galeri'], ['Foto saya', 'fotoku.html'],
-    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'galeri.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
+  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'beranda.html#galeri'], ['Galeri per acara', 'acara.html'], ['Foto saya', 'fotoku.html'],
+    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'beranda.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
     const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
     if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
     laci.querySelector('div').append(a);
