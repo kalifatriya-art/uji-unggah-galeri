@@ -199,6 +199,14 @@ async function kirimSatu(item) {
   return tandai(item, 'gagal');
 }
 
+/** Waktu dari server ditulis menurut jam Jember, apa pun pengaturan HP-nya. Contoh: "26 Des 2026 08.00 WIB". */
+function waktuWib(ms) {
+  const d = new Date(ms), z = { timeZone: 'Asia/Jakarta' };
+  return d.toLocaleDateString('id-ID', { ...z, day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { ...z, hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+/** Tutup tepat tengah malam ditulis 23.59 hari sebelumnya, supaya harinya tidak salah dibaca. */
+const tutupWib = ms => waktuWib((ms + 7 * 3600e3) % 864e5 ? ms : ms - 60000);
+
 </script>
 <script>
 // Menampilkan foto dari folder terbit langsung dari Drive. Dipakai halaman galeri dan beranda.
@@ -289,6 +297,7 @@ $('form').onsubmit = async e => {
   if (r && r.ok && r.acara.dibuka) { location.href = 'index.html?k=' + isi; return; }   // tetap terkunci sampai halamannya berganti
   kunci(false);
   if (!r) kabar('Sinyal terputus', 'Kodenya belum bisa diperiksa. Periksa sinyalmu, lalu tekan Lanjut lagi.');
+  else if (r.ok && r.acara.bukaMs) kabar(r.acara.nama + ' belum dibuka', 'Pengumpulan foto dibuka ' + waktuWib(r.acara.bukaMs) + '.');
   else if (r.ok) kabar(r.acara.nama + ' sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.' + (r.acara.terbit ? '' : ' Galerinya belum terbit.'), r.acara.terbit && ['Buka galeri', 'galeri.html?k=' + isi]);
   else { kabar('Kode tidak dikenal', 'Periksa lagi hurufnya, atau tanyakan ke panitia.'); $('kode').select(); }
 };
