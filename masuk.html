@@ -31,6 +31,7 @@
   <p id="ket">Gunakan akun Google yang sudah didaftarkan sebagai kurator.</p>
   <div id="google"></div>
   <div class="kotak" id="pesan" role="status" hidden></div>
+  <button type="button" id="ulang" hidden>Coba lagi</button>
   <button type="button" id="keluar" hidden>Keluar</button>
 </main>
 <script>
@@ -214,13 +215,14 @@ function pesan(teks, jenis) { $('pesan').textContent = teks; $('pesan').classNam
 // sessionStorage: sesi hilang saat tab ditutup, jadi HP pinjaman tidak tetap masuk.
 function tampilMasuk(r) {
   $('judul').textContent = 'Berhasil masuk'; $('ket').textContent = r.nama + ' · ' + r.peran;
-  $('google').hidden = true; $('keluar').hidden = false;
+  $('google').hidden = true; $('ulang').hidden = true; $('keluar').hidden = false;
   pesan('Server mengenali kamu sebagai ' + r.email + '.', 'baik');
 }
 function tampilKeluar() {
-  sessionStorage.removeItem('sesi');
+  sessionStorage.removeItem('sesi'); $('ulang').hidden = true;
   $('judul').textContent = 'Masuk kurator'; $('ket').textContent = 'Gunakan akun Google yang sudah didaftarkan sebagai kurator.';
   $('google').hidden = false; $('keluar').hidden = true; pesan('');
+  gambarTombol();
 }
 
 async function terima(jawaban) {
@@ -237,14 +239,34 @@ async function terima(jawaban) {
 
 $('keluar').onclick = () => { google.accounts.id.disableAutoSelect(); tampilKeluar(); };
 
+let siap = false, tergambar = false;
 function googleSiap() {
   google.accounts.id.initialize({ client_id: ID_KLIEN, callback: terima });
+  siap = true; gambarTombol();
+}
+// Lebar tombol diukur dari wadahnya, jadi baru digambar saat wadahnya terlihat.
+function gambarTombol() {
+  if (!siap || tergambar || $('google').hidden) return;
+  tergambar = true;
   google.accounts.id.renderButton($('google'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'id', width: Math.min(400, $('google').clientWidth) });
 }
-(async () => {
+
+// Server butuh 1,5 sampai 3 detik. Selama itu tombol masuk disembunyikan, supaya orang yang
+// masih masuk tidak mengira harus login lagi.
+async function lanjutkanSesi() {
   const s = sessionStorage.getItem('sesi'); if (!s) return;
-  try { const c = await panggil('cekSesi', s); c.ok ? tampilMasuk(c) : tampilKeluar(); } catch (e) { pesan('Server tidak bisa dihubungi.', 'galat'); }
-})();
+  $('google').hidden = true; $('ulang').hidden = true; $('ket').textContent = 'Memeriksa apakah kamu masih masuk…'; pesan('');
+  try {
+    const c = await panggil('cekSesi', s);
+    if (c.ok) return tampilMasuk(c);
+    tampilKeluar(); pesan('Sesi masukmu sudah berakhir atau aksesmu dicabut. Masuk lagi untuk melanjutkan.', 'galat');
+  } catch (e) { // sesi tidak dihapus, karena yang bermasalah sambungannya
+    $('ket').textContent = 'Kamu belum dikeluarkan.'; $('ulang').hidden = false;
+    pesan('Server tidak bisa dihubungi. Periksa sinyalmu, lalu coba lagi.', 'galat');
+  }
+}
+$('ulang').onclick = lanjutkanSesi;
+lanjutkanSesi();
 </script>
 <script src="https://accounts.google.com/gsi/client" async onload="googleSiap()" onerror="pesan('Tombol Google tidak bisa dimuat. Periksa sinyalmu, lalu muat ulang.', 'galat')"></script>
 </body>
