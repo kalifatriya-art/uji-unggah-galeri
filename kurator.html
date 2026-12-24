@@ -64,6 +64,7 @@
   @keyframes turun { from { transform: translateY(-100%); } }
   .pudar { opacity: .55; }
   .isi > div:empty { display: none; }
+  .panel.bawah { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: none; } .tombol.merah { background: #B91C1C; }
   .tombol.gelap { background: var(--tinta); } .tombol.gelap:disabled { background: #E2E8F0; } .tombol.garis.bahaya { color: #B91C1C; }
   .kepala small { display: block; font-size: 13px; font-weight: 400; color: var(--redup); }
   .tab { display: flex; flex-wrap: wrap; gap: 8px; } .tab button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 13px; font-weight: 600; } .tab [aria-selected=true] { background: var(--aksen); color: #fff; }
@@ -693,6 +694,19 @@ function ambilBesar(id) {
   return janji;
 }
 
+// Menolak foto yang sudah terpilih membatalkan keputusan sebelumnya, jadi ditanyakan dulu.
+// "Batal" ada di paling bawah, tempat jari berada, supaya ketukan ganda tidak langsung menolak.
+function yakinTolak(n, lanjut) {
+  const asal = document.activeElement, tutup = () => { $('lapis').replaceChildren(); removeEventListener('keydown', esc); if (asal && asal.isConnected) asal.focus(); };
+  const esc = e => { if (e.key === 'Escape') tutup(); }, batal = tombol('Batal', tutup, 'garis');
+  const panel = el('div', { className: 'panel bawah', role: 'alertdialog', ariaModal: 'true', ariaLabel: 'Konfirmasi tolak' },
+    el('h2', {}, n > 1 ? 'Tolak ' + n + ' foto terpilih?' : 'Tolak foto terpilih ini?'),
+    el('p', {}, 'Foto akan pindah dari Terpilih ke Ditolak. Selama kurasi belum diselesaikan, filenya belum masuk Trash dan masih bisa dikembalikan.'),
+    tombol('Ya, tolak', () => { tutup(); lanjut(); }, 'merah'), batal);
+  $('lapis').replaceChildren(el('div', { className: 'tirai', onclick: e => { if (e.target === e.currentTarget) tutup(); } }, panel));
+  addEventListener('keydown', esc); batal.focus();
+}
+
 /* ----- layar 7: kisi foto. Tab Ditolak sekaligus menjadi layar 24 ----- */
 function layarKurasi() {
   const d = K, foto = isiTab(d.tab), galat = el('div'), kisi = el('div', { className: 'kisi' }), kaki = el('div', { className: 'kaki' });
@@ -719,7 +733,7 @@ function layarKurasi() {
     kaki.replaceChildren(...[el('div', { id: 'simpan' }),
       foto.length > 0 && el('div', { className: 'hitung' }, el('span', { role: 'status' }, n ? n + ' foto ditandai' : 'Ketuk kotak kecil untuk menandai'), tautan(semua ? 'Batal tandai' : 'Tandai semua', () => { semua ? d.ditandai.clear() : foto.forEach(f => d.ditandai.add(f.id)); kisi.querySelectorAll('input').forEach(c => { c.checked = !semua; }); gambarKaki(); })),
       n > 0 && d.tab === 'Menunggu' && el('div', { className: 'dua' }, tombol('Tolak', () => terapkan('Ditolak'), 'garis'), tombol('Pilih', () => terapkan('Terpilih'))),
-      n > 0 && d.tab === 'Terpilih' && el('div', { className: 'dua' }, tombol('Tolak', () => terapkan('Ditolak'), 'garis'), tombol('Kembalikan', () => terapkan('Menunggu'), 'garis')),
+      n > 0 && d.tab === 'Terpilih' && el('div', { className: 'dua' }, tombol('Tolak', () => yakinTolak(n, () => terapkan('Ditolak')), 'garis'), tombol('Kembalikan', () => terapkan('Menunggu'), 'garis')),
       n > 0 && d.tab === 'Ditolak' && tombol('Pulihkan ke Menunggu', pulihkan),
       !n && el('a', { className: 'tombol garis', href: '#selesai/' + d.id }, 'Selesai kurasi')].filter(Boolean)); kabarSimpan();
   }
@@ -749,7 +763,7 @@ function layarFoto(id) {
     el('main', { className: 'isi satu' }, el('div', { className: 'bingkai' }, wadah, pindah(-1, '‹', 'Foto sebelumnya'), pindah(1, '›', 'Foto berikutnya')),
       el('div', { className: 'hitung' }, el('span', {}, 'Diunggah ' + jam(f.waktu) + (d.segmen[f.segmen] ? ' · ' + d.segmen[f.segmen] : '')), el('span', {}, 'Perangkat #' + f.perangkat)), el('div', { id: 'galatFoto' })),
     el('div', { className: 'kaki' }, el('div', { id: 'simpan' }), f.sisaHari ? tombol('Pulihkan ke Menunggu (sisa ' + f.sisaHari + ' hari)', pulih)
-      : el('div', { className: 'dua' }, f.status === 'Ditolak' ? tombol('Kembalikan', () => putus('Menunggu'), 'garis') : tombol('Tolak', () => putus('Ditolak'), 'garis bahaya'),
+      : el('div', { className: 'dua' }, f.status === 'Ditolak' ? tombol('Kembalikan', () => putus('Menunggu'), 'garis') : tombol('Tolak', () => f.status === 'Terpilih' ? yakinTolak(1, () => putus('Ditolak')) : putus('Ditolak'), 'garis bahaya'),
         f.status === 'Terpilih' ? tombol('Kembalikan', () => putus('Menunggu'), 'garis') : tombol('Pilih', () => putus('Terpilih')))));
   kabarSimpan();
 }
