@@ -243,7 +243,7 @@ function pasangMenu(kepala) {
   tirai.className = 'tirai'; tirai.tabIndex = -1; tirai.setAttribute('aria-label', 'Tutup menu');
   laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
   const kurator = alamatKurator();
-  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'galeri.html'], ['Galeri per acara', 'beranda.html#galeri'],
+  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'galeri.html'], ['Galeri per acara', 'beranda.html#galeri'], ['Foto saya', 'fotoku.html'],
     ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'galeri.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
     const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
     if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
