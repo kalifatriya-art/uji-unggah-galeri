@@ -217,7 +217,8 @@ async function kirimSatu(item) {
         const s = await panggil('cekStatus', item.uploadId);
         if (s.kode === 'TERSIMPAN') return tandai(item, 'terkirim');
         if (s.kode === 'SEDANG_DIPROSES' && menunggu++ < MAKS_TUNGGU) { await tunggu(3000); continue; }
-        if (s.kode === 'ID_TIDAK_VALID') return tandai(item, 'ditolak', s.kode);
+        // DIBATALKAN: sudah dihapus pengirimnya lewat Foto saya.
+        if (s.kode === 'ID_TIDAK_VALID' || s.kode === 'DIBATALKAN') return tandai(item, 'ditolak', s.kode);
         // BELUM_ADA atau GAGAL: aman mengirim ulang dengan ID yang sama.
       }
       pernahKirim = true;
