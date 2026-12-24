@@ -45,6 +45,7 @@
   .baris > span:first-of-type { flex: 1; min-width: 0; font-size: 13px; color: var(--redup); overflow-wrap: anywhere; } .baris b { display: block; font-size: 15px; font-weight: 800; color: var(--tinta); }
   .kotak { flex: none; width: 48px; height: 48px; border-radius: 12px; background: #C7D7F5; }
   .tanda { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; background: #E2E8F0; color: #334155; }
+  em.tanda { font-style: normal; } .tanda.Mendesak { background: #B91C1C; color: #fff; } .tanda.Segera { background: #92400E; color: #fff; }
   .tanda.Aktif { background: #DCFCE7; color: #14532D; }
   .kolom { display: flex; flex-direction: column; gap: 6px; } .kolom label { font-weight: 600; font-size: 14px; }
   .kolom input { width: 100%; height: 48px; padding: 0 14px; border: 2px solid var(--garis); border-radius: 12px; background: #fff; font-size: 16px; }
@@ -74,7 +75,7 @@
   .kisi label { position: absolute; top: 0; left: 0; width: 44px; height: 44px; padding: 6px; cursor: pointer; } .kisi input { display: block; width: 24px; height: 24px; margin: 0; accent-color: var(--aksen); cursor: pointer; }
   .sisa.minta { background: #FEE2E2; color: #7F1D1D; line-height: 1.3; }
   .sisa { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 999px; background: #fff; font-size: 11px; font-weight: 800; }
-  .hitung { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--redup); }
+  .hitung { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--redup); } .hitung h2 { color: var(--tinta); }
   .rinci { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; } .kecil.tengah { text-align: center; }
   .satu { min-height: 0; } .bingkai { position: relative; flex: 1; min-height: 320px; display: flex; } .besar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: 20px; overflow: hidden; background: #EEF3FB center / contain no-repeat; }
   .besar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .besar p { padding: 4px 12px; border-radius: 999px; background: #fff; } .besar div { padding: 16px; }
@@ -477,17 +478,31 @@ async function terima(jawaban) {
   } catch (e) { tulis(PUTUS); }
 }
 
+/* ----- layar 22: perlu tindakan. Kapan sesuatu masuk daftar ini ditentukan server (berandaKurator). ----- */
+const TINDAKAN = {   // judul, keterangan, warna, tingkat, tujuan
+  hapus: t => ['Permintaan penghapusan (' + t.n + ')', 'Foto disembunyikan sementara, menunggu keputusanmu', 'merah', 'Mendesak', '#permintaan'],
+  gagal: t => ['Unggahan gagal disimpan (' + t.n + ')', 'Foto diterima server tapi belum masuk Drive', 'kuning', 'Segera', '#gagal'],
+  menunggu: t => ['Foto menunggu kurasi (' + t.n + ')', t.nama + ' · acara sudah ditutup', 'kuning', 'Segera', '#kurasi/' + t.id],
+  lewat: t => ['Acara lewat tanggal, unggahan masih dibuka', t.nama + ' · tutup atau perpanjang', 'kuning', 'Segera', '#acara/' + t.id],
+  terbit: t => ['Galeri belum diterbitkan', t.nama + ' · ' + t.n + ' foto sudah terpilih', 'biru', 'Biasa', '#terbit/' + t.id],
+  tutup: t => ['Unggahan segera ditutup', t.nama + ' · cek apakah perlu diperpanjang', 'biru', 'Biasa', '#acara/' + t.id]
+};
+function kartuTindakan(t, lengkap) {
+  const [judul, ket, warna, tingkat, tujuan] = TINDAKAN[t.jenis](t);
+  return el('a', { className: 'tindakan ' + warna, href: tujuan }, el('span', {}, el('b', {}, judul), ket), lengkap && el('em', { className: 'tanda ' + tingkat }, tingkat), el('b', { ariaHidden: 'true' }, '›'));
+}
+function layarTindakan(memuat, galat) {
+  const b = beranda;
+  tampilkan(kepala('Perlu tindakan', '#'), el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') },
+    galat && el('div', { className: 'kolom' }, kartu(galat), tautan('Coba lagi', buka)),
+    b ? (b.tindakan.length ? b.tindakan.map(t => kartuTindakan(t, true)) : el('p', { className: 'kecil', role: 'status' }, 'Tidak ada yang perlu ditindaklanjuti.')) : !galat && el('p', { className: 'kecil', role: 'status' }, 'Memuat…')),
+  b && b.saya.peran === 'Admin' && el('div', { className: 'kaki' }, el('a', { className: 'tautan tengah', href: '#kurator' }, 'Kelola kurator')));
+}
+
 /* ----- layar 13: beranda ----- */
 function layarBeranda(memuat, galat) {
   const b = beranda, saya = b && b.saya;
   const huruf = saya ? (saya.nama || saya.email).split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase() : '';
-  const TINDAKAN = {
-    gagal: t => ['Unggahan gagal disimpan (' + t.n + ')', 'Foto diterima server tapi belum masuk Drive', 'kuning'],
-    hapus: t => [t.n + ' permintaan penghapusan', 'Foto disembunyikan sementara, menunggu keputusanmu', 'merah'],
-    menunggu: t => [t.n + ' foto menunggu', t.nama, 'kuning'],
-    tutup: t => ['Unggahan segera ditutup', t.nama + ' · cek apakah perlu diperpanjang', 'biru'],
-    lewat: t => ['Acara lewat tanggal, unggahan masih dibuka', t.nama + ' · tutup atau perpanjang', 'kuning']
-  };
   const angka = (n, teks, warna) => { const x = el('div', {}, el('b', {}, b ? String(n) : '–'), teks); x.firstChild.style.color = warna; return x; };
   tampilkan(
     el('div', { className: 'atas' }, el('div', {}, el('small', {}, 'Kurator · SMAN 4 Jember'), el('h1', {}, 'Beranda')),
@@ -495,10 +510,8 @@ function layarBeranda(memuat, galat) {
     el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') },
       galat && el('div', { className: 'kolom' }, kartu(galat), tautan('Coba lagi', buka)),
       el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', '#B45309'), angka(b && b.jumlah.selesai, 'Acara selesai', '#475569')),
-      b && b.tindakan.length > 0 && [el('h2', {}, 'Perlu tindakan'), b.tindakan.slice(0, 5).map(t => {
-        const [judul, ket, warna] = TINDAKAN[t.jenis](t);
-        return el('a', { className: 'tindakan ' + warna, href: t.jenis === 'hapus' ? '#permintaan' : t.jenis === 'gagal' ? '#gagal' : (t.jenis === 'menunggu' ? '#kurasi/' : '#acara/') + t.id }, el('span', {}, el('b', {}, judul), ket), el('b', { ariaHidden: 'true' }, '›'));
-      })],
+      b && b.tindakan.length > 0 && [el('div', { className: 'hitung' }, el('h2', {}, 'Perlu tindakan'), el('a', { className: 'tautan', href: '#tindakan' }, 'Lihat semua (' + b.tindakan.length + ')')), b.tindakan.slice(0, 3).map(t => kartuTindakan(t))],
+
       el('div', {}, el('h2', {}, 'Acara saya'), b ? (b.acara.length ? b.acara.map(a => el('a', { className: 'baris', href: '#acara/' + a.id }, el('i', { className: 'kotak' }),
         el('span', {}, el('b', {}, a.nama), (a.foto ? a.foto + ' foto' : 'Belum ada foto') + (a.segmen ? ' · ' + a.segmen + ' segmen' : '') + (a.terbit ? ' · galeri terbit' : '')), tanda(a.status)))
         : el('p', { className: 'kecil' }, 'Belum ada acara. Buat yang pertama lewat tombol di bawah.')) : !galat && el('p', { className: 'kecil', role: 'status' }, 'Memuat…'))),
@@ -969,8 +982,9 @@ async function buka() {
     try { const r = await server('detailAcara', id); if (masih()) ({ atur: layarAtur, terbit: layarTerbit, acara: layarAcara })[layar](r.acara); }
     catch (e) { gagal(e, p => ada && layar === 'acara' ? layarAcara(ada, false, p) : tunggu(p)); }
   } else {
-    layarBeranda(true);
-    try { const r = await server('berandaKurator'); beranda = r; if (masih()) layarBeranda(); } catch (e) { gagal(e, p => layarBeranda(false, p)); }
+    const gambar = layar === 'tindakan' ? layarTindakan : layarBeranda;
+    gambar(true);
+    try { const r = await server('berandaKurator'); beranda = r; if (masih()) gambar(); } catch (e) { gagal(e, p => gambar(false, p)); }
   }
 }
 addEventListener('hashchange', e => { if (!tahanKeluar(e.oldURL)) buka(); });
