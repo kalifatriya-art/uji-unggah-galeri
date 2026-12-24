@@ -1,0 +1,251 @@
+<!doctype html>
+<!-- Halaman uji login kurator, tampilan mengikuti desain/Layar21. HANYA untuk pengujian.
+     "npm run rakit" mengisi klien, alamat server, dan ID klien Google. -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Uji masuk kurator · SMAN 4 Jember</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #0B1F4D; font: 400 15px/1.55 'Plus Jakarta Sans', system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  main { min-height: 100vh; min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+  .logo { width: 56px; height: 56px; border-radius: 16px; background: #1D4ED8; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; }
+  p { margin: 0; color: #475569; overflow-wrap: anywhere; }
+  #google { min-height: 44px; }
+  .kotak { border-radius: 16px; padding: 14px 16px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  .galat { background: #FEE2E2; color: #7F1D1D; } .baik { background: #EAF1FF; }
+  button { width: 100%; min-height: 52px; border: 2px solid #E2E8F0; border-radius: 16px; background: #fff; color: inherit; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #0B1F4D; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">S4</div>
+  <h1 id="judul">Masuk kurator</h1>
+  <p id="ket">Gunakan akun Google yang sudah didaftarkan sebagai kurator.</p>
+  <div id="google"></div>
+  <div class="kotak" id="pesan" role="status" hidden></div>
+  <button type="button" id="keluar" hidden>Keluar</button>
+</main>
+<script>
+/**
+ * klien-unggah.js — sisi browser untuk unggahan yang tidak menggandakan foto.
+ * Tempel di dalam <script> halaman HtmlService, atau muat sebagai berkas terpisah.
+ *
+ * Aturan:
+ *  - ID unik dibuat SATU KALI saat foto dipilih, lalu dipakai pada semua percobaan.
+ *  - Foto dikompres SATU KALI. Hasil (base64) disimpan di item dan dikirim ulang
+ *    apa adanya, jadi isi dan hash-nya tetap sama.
+ *  - Setelah percobaan pertama, SELALU tanya cekStatus() dulu sebelum mengirim
+ *    ulang byte foto. Kalau balasan hilang padahal server sudah menyimpan,
+ *    foto tidak dikirim dua kali.
+ *  - Mengetuk tombol kirim dua kali tidak membuat kiriman kedua.
+ *
+ * Keadaan item.state: antre | mengirim | terkirim | duplikat | ditolak | gagal
+ * Pasang onStatus = (item) => {...} untuk memperbarui tampilan.
+ */
+
+const JEDA = [2000, 5000, 15000];   // jeda sebelum percobaan ulang (ms)
+const MAKS_TUNGGU = 20;              // berapa kali menunggu proses lain (x3 detik)
+var onStatus = function (item) {};
+
+function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+// Diisi halaman yang berada di luar Google (Rencana B). Kosong = halaman di dalam Apps Script.
+var ALAMAT_SERVER = '';
+const BATAS_TUNGGU_MS = 120000;
+
+function panggil(nama /*, ...args */) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  if (ALAMAT_SERVER) return panggilLuar(nama, args);
+  return new Promise(function (ok, gagal) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(gagal)[nama].apply(null, args);
+  });
+}
+
+// text/plain dan tanpa header lain, supaya browser tidak mengirim permintaan OPTIONS yang
+// tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
+// credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
+async function panggilLuar(nama, args) {
+  const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
+  try {
+    const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
+    const j = await r.json();
+    if (j.galat) throw new Error(j.galat);
+    return j.hasil;
+  } finally { clearTimeout(habis); }
+}
+
+function uuidV4() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+
+/* ----- persiapan satu foto (hanya di browser) ----- */
+
+// Semua foto jadi satu ukuran: sisi terpanjang <= 1600 px dan <= 800 KB.
+// Kebanyakan foto selesai di langkah pertama. Yang masih terlalu besar turun ke langkah
+// berikutnya. Urutannya tetap, jadi foto yang sama selalu menghasilkan byte yang sama.
+// Batas di server (MAKS_BASE64) harus sedikit di atas MAKS_BYTE.
+// Catatan: HEIC tidak bisa dibaca semua browser.
+const MAKS_BYTE = 800 * 1024;
+const LANGKAH_KOMPRES = [[1600, 0.8], [1600, 0.7], [1600, 0.6], [1280, 0.6], [1024, 0.5]]; // [sisi px, mutu]
+
+async function kompres(file) {
+  const gambar = await createImageBitmap(file);
+  try {
+    for (let i = 0; i < LANGKAH_KOMPRES.length; i++) {
+      const blob = await keJpeg(gambar, LANGKAH_KOMPRES[i][0], LANGKAH_KOMPRES[i][1]);
+      if (blob.size <= MAKS_BYTE) return blob;
+    }
+  } finally { if (gambar.close) gambar.close(); }
+  throw new Error('foto tidak bisa dikecilkan');
+}
+
+function keJpeg(gambar, sisiMaks, mutu) {
+  const skala = Math.min(1, sisiMaks / Math.max(gambar.width, gambar.height));
+  const kanvas = document.createElement('canvas');
+  kanvas.width = Math.round(gambar.width * skala);
+  kanvas.height = Math.round(gambar.height * skala);
+  kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+  return new Promise(function (ok, gagal) {
+    kanvas.toBlob(function (b) { b ? ok(b) : gagal(new Error('kompres gagal')); }, 'image/jpeg', mutu);
+  });
+}
+
+function blobKeBase64(blob) {
+  return new Promise(function (ok, gagal) {
+    const r = new FileReader();
+    r.onload = function () { ok(String(r.result).split(',')[1]); };
+    r.onerror = function () { gagal(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+
+/** konteks = { acaraId, segmen, perangkat }  (segmen = ID segmen, bukan nama tampilan) */
+async function siapkan(file, konteks) {
+  const blob = await kompres(file);
+  return {
+    uploadId: uuidV4(),
+    acaraId: konteks.acaraId,
+    segmen: konteks.segmen,
+    perangkat: konteks.perangkat,
+    dataBase64: await blobKeBase64(blob),
+    state: 'antre', kode: '', janji: null
+  };
+}
+
+/* ----- pengiriman ----- */
+
+function tandai(item, state, kode) {
+  item.state = state; item.kode = kode || '';
+  onStatus(item);
+  return item;
+}
+
+function muatan(item) {
+  return { uploadId: item.uploadId, acaraId: item.acaraId, segmen: item.segmen,
+           perangkat: item.perangkat, dataBase64: item.dataBase64 };
+}
+
+/** Titik masuk dari tombol. Aman dipanggil berkali-kali untuk item yang sama. */
+function kirim(item) {
+  if (item.state === 'terkirim' || item.state === 'duplikat') return Promise.resolve(item);
+  if (item.janji) return item.janji;
+  item.janji = kirimSatu(item).then(
+    function (x) { item.janji = null; return x; },
+    function (e) { item.janji = null; throw e; }
+  );
+  return item.janji;
+}
+
+async function kirimSatu(item) {
+  tandai(item, 'mengirim');
+  let percobaan = 0, menunggu = 0, pernahKirim = false;
+
+  while (percobaan <= JEDA.length) {
+    try {
+      if (pernahKirim) {
+        // Hasil percobaan sebelumnya tidak diketahui. Tanya dulu, jangan kirim ulang buta.
+        const s = await panggil('cekStatus', item.uploadId);
+        if (s.kode === 'TERSIMPAN') return tandai(item, 'terkirim');
+        if (s.kode === 'SEDANG_DIPROSES' && menunggu++ < MAKS_TUNGGU) { await tunggu(3000); continue; }
+        if (s.kode === 'ID_TIDAK_VALID') return tandai(item, 'ditolak', s.kode);
+        // BELUM_ADA atau GAGAL: aman mengirim ulang dengan ID yang sama.
+      }
+      pernahKirim = true;
+      const r = await panggil('simpanFoto', muatan(item));
+      if (r.ok) return tandai(item, r.kode === 'DUPLIKAT' ? 'duplikat' : 'terkirim', r.kode);
+      if (r.bolehUlang === false) return tandai(item, 'ditolak', r.kode); // KUOTA_HABIS, ACARA_DITUTUP, dst.
+    } catch (e) {
+      // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
+    }
+    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    percobaan++;
+  }
+  // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
+  return tandai(item, 'gagal');
+}
+
+</script>
+<script>
+ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
+const ID_KLIEN = '900165215692-peo8nf1a2itndqc2ofljdjj5r87vchft.apps.googleusercontent.com';
+const $ = id => document.getElementById(id);
+const PESAN = {
+  BUKAN_KURATOR: 'Akun ini belum terdaftar sebagai kurator. Minta admin menambahkanmu.',
+  EMAIL_TIDAK_DIDUKUNG: 'Pakai akun Gmail atau akun Google sekolah.',
+  TOKEN_TIDAK_SAH: 'Login tidak bisa diperiksa. Coba masuk lagi.',
+  GOOGLE_TIDAK_TERJANGKAU: 'Google sedang tidak bisa dihubungi. Coba lagi sebentar.'
+};
+function pesan(teks, jenis) { $('pesan').textContent = teks; $('pesan').className = 'kotak ' + jenis; $('pesan').hidden = !teks; }
+
+// sessionStorage: sesi hilang saat tab ditutup, jadi HP pinjaman tidak tetap masuk.
+function tampilMasuk(r) {
+  $('judul').textContent = 'Berhasil masuk'; $('ket').textContent = r.nama + ' · ' + r.peran;
+  $('google').hidden = true; $('keluar').hidden = false;
+  pesan('Server mengenali kamu sebagai ' + r.email + '.', 'baik');
+}
+function tampilKeluar() {
+  sessionStorage.removeItem('sesi');
+  $('judul').textContent = 'Masuk kurator'; $('ket').textContent = 'Gunakan akun Google yang sudah didaftarkan sebagai kurator.';
+  $('google').hidden = false; $('keluar').hidden = true; pesan('');
+}
+
+async function terima(jawaban) {
+  pesan('Memeriksa…', 'baik');
+  try {
+    const r = await panggil('masukKurator', jawaban.credential);
+    if (!r.ok) return pesan((PESAN[r.kode] || 'Gagal masuk: ' + r.kode) + (r.email ? ' (' + r.email + ')' : ''), 'galat');
+    // Panggilan kedua hanya membawa sesi, seperti semua menu kurator nanti.
+    const c = await panggil('cekSesi', r.sesi);
+    if (!c.ok) return pesan('Sesi tidak dikenali server.', 'galat');
+    sessionStorage.setItem('sesi', r.sesi); tampilMasuk(c);
+  } catch (e) { pesan('Server tidak bisa dihubungi. Periksa sinyalmu, lalu coba lagi.', 'galat'); }
+}
+
+$('keluar').onclick = () => { google.accounts.id.disableAutoSelect(); tampilKeluar(); };
+
+function googleSiap() {
+  google.accounts.id.initialize({ client_id: ID_KLIEN, callback: terima });
+  google.accounts.id.renderButton($('google'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'id', width: Math.min(400, $('google').clientWidth) });
+}
+(async () => {
+  const s = sessionStorage.getItem('sesi'); if (!s) return;
+  try { const c = await panggil('cekSesi', s); c.ok ? tampilMasuk(c) : tampilKeluar(); } catch (e) { pesan('Server tidak bisa dihubungi.', 'galat'); }
+})();
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="googleSiap()" onerror="pesan('Tombol Google tidak bisa dimuat. Periksa sinyalmu, lalu muat ulang.', 'galat')"></script>
+</body>
+</html>
