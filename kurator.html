@@ -45,7 +45,7 @@
   .baris > span:first-of-type { flex: 1; min-width: 0; font-size: 13px; color: var(--redup); overflow-wrap: anywhere; } .baris b { display: block; font-size: 15px; font-weight: 800; color: var(--tinta); }
   .kotak { flex: none; width: 48px; height: 48px; border-radius: 12px; background: #C7D7F5; }
   .tanda { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; background: #E2E8F0; color: #334155; }
-  em.tanda { font-style: normal; } .tanda.Mendesak { background: #B91C1C; color: #fff; } .tanda.Segera { background: #92400E; color: #fff; }
+  .tanda.Terjadwal { background: #DBEAFE; color: #1E3A8A; } em.tanda { font-style: normal; } .tanda.Mendesak { background: #B91C1C; color: #fff; } .tanda.Segera { background: #92400E; color: #fff; }
   .tanda.Aktif { background: #DCFCE7; color: #14532D; }
   .kolom { display: flex; flex-direction: column; gap: 6px; } .kolom label { font-weight: 600; font-size: 14px; }
   .kolom input { width: 100%; height: 48px; padding: 0 14px; border: 2px solid var(--garis); border-radius: 12px; background: #fff; font-size: 16px; }
@@ -262,6 +262,14 @@ async function kirimSatu(item) {
   return tandai(item, 'gagal');
 }
 
+/** Waktu dari server ditulis menurut jam Jember, apa pun pengaturan HP-nya. Contoh: "26 Des 2026 08.00 WIB". */
+function waktuWib(ms) {
+  const d = new Date(ms), z = { timeZone: 'Asia/Jakarta' };
+  return d.toLocaleDateString('id-ID', { ...z, day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { ...z, hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+/** Tutup tepat tengah malam ditulis 23.59 hari sebelumnya, supaya harinya tidak salah dibaca. */
+const tutupWib = ms => waktuWib((ms + 7 * 3600e3) % 864e5 ? ms : ms - 60000);
+
 </script>
 <script>
 /**
@@ -393,7 +401,8 @@ const PESAN = {
   SIBUK: 'Server sedang ramai. Coba lagi sebentar.', GAGAL_SIMPAN: 'Folder acara gagal dibuat. Coba lagi.',
   BUKAN_ADMIN: 'Hanya admin yang bisa membuka bagian ini.', ACARA_TIDAK_ADA: 'Acara ini tidak ditemukan.',
   NAMA_KOSONG: 'Isi nama acara.', TANGGAL_SALAH: 'Tanggalnya tidak benar.',
-  TANGGAL_DIPERLUKAN: 'Isi tanggal, atau matikan tutup otomatis.', TANGGAL_LEWAT: 'Tanggalnya sudah lewat, jadi unggahan akan langsung tertutup. Ganti tanggal, atau matikan tutup otomatis.',
+  TANGGAL_DIPERLUKAN: 'Isi tanggal, atau matikan tutup otomatis.', TANGGAL_LEWAT: 'Waktu tutupnya sudah lewat, jadi unggahan akan langsung tertutup. Ganti waktunya, atau matikan tutup otomatis.',
+  JADWAL_SALAH: 'Isi tanggal dan jam pada jadwal yang dicentang.', JADWAL_TERBALIK: 'Waktu tutup harus sesudah waktu buka.',
   KODE_SALAH: 'Kode acara berisi 4 sampai 20 huruf atau angka.', KODE_DIPAKAI: 'Kode ini sudah dipakai acara lain.', KODE_TERKUNCI: 'Kode tidak bisa diganti setelah acara aktif, karena QR sudah memuatnya.',
   SEGMEN_KOSONG: 'Nama segmen tidak boleh kosong.', SEGMEN_KEMBAR: 'Ada dua segmen dengan nama yang sama.', SEGMEN_TERLALU_BANYAK: 'Paling banyak 20 segmen.', SEGMEN_HABIS: 'Sisakan paling sedikit satu segmen yang aktif.',
   BELUM_ADA_TERPILIH: 'Belum ada foto terpilih. Pilih foto dulu di kurasi.', GAGAL_TERBIT: 'Google Drive belum selesai memproses foto. Tekan lagi untuk melanjutkan.', GAGAL_TARIK: 'Foto belum bisa ditarik dari galeri. Coba lagi.',
@@ -555,10 +564,10 @@ function layarBuat() {
   const nama = kolom('nama', 'Nama acara', { maxLength: 80, placeholder: 'Contoh: Wisuda Angkatan 2026', value: draf.nama || '' });
   const tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: draf.tanggal || '' });
   const kode = kolom('kode', 'Kode acara', { className: 'kode', maxLength: 20, placeholder: 'Otomatis', value: draf.kode || '' });
-  const tutup = el('input', { type: 'checkbox', checked: draf.tutupOtomatis !== false });
+  const jadwal = bagianJadwal(draf, tanggal.querySelector('input'), 'Tanpa jadwal buka, unggahan langsung dibuka.');
   const simpan = sebagaiDraf => async () => {
     segmen.rampung();
-    Object.assign(draf, { nama: $('nama').value, tanggal: $('tgl').value, kode: $('kode').value, tutupOtomatis: tutup.checked });
+    Object.assign(draf, { nama: $('nama').value, tanggal: $('tgl').value, kode: $('kode').value }, jadwal.nilai());
     const r = await server('buatAcara', { ...draf, draf: sebagaiDraf });
     draf = null; beranda = null; location.replace('#' + (sebagaiDraf ? '' : 'acara/' + r.acara.id));
   };
@@ -567,9 +576,28 @@ function layarBuat() {
       el('div', { className: 'kolom' }, el('div', { style: 'font-weight:600;font-size:14px' }, 'Segmen (opsional)'), segmen.wadah,
         el('p', { className: 'kecil' }, 'Segmen membagi satu acara jadi beberapa bagian. Tamu memilih segmen saat mengunggah.')),
       el('div', { className: 'jatah' }, el('div', {}, el('div', { style: 'font-weight:600' }, 'Jatah foto per perangkat'), el('div', { className: 'kecil' }, 'Berlaku untuk seluruh acara')), el('b', {}, '10')),
-      el('label', { className: 'centang' }, tutup, 'Tutup unggahan otomatis di akhir tanggal acara'), galat),
+      jadwal.wadah, galat),
     el('div', { className: 'kaki' }, tombol('Buat acara dan lihat QR', e => jalankan(e.currentTarget, 'Membuat acara…', simpan(false), galat)),
       tautan('Simpan sebagai draf', e => jalankan(e.currentTarget, 'Menyimpan…', simpan(true), galat), 'tengah')));
+}
+
+// Jadwal buka dan tutup, dipakai layar 14 dan pengaturan acara. Isinya waktu Jember, sama dengan yang disimpan server.
+// Selama jamnya belum diganti, jadwal mengikuti tanggal acara.
+function bagianJadwal(d, isiTanggal, tanpaBuka) {
+  const baris = (id, label, nyala, nilai, jam) => {
+    const centang = el('input', { type: 'checkbox', checked: nyala }), isi = el('input', { type: 'datetime-local', id, min: '2020-01-01T00:00', max: '2099-12-31T23:59', value: nilai || '', ariaLabel: label + ', tanggal dan jam' });
+    const usul = () => isiTanggal.value && isiTanggal.value + jam, kotak = el('div', { className: 'kolom' }, isi);
+    let ikut = !nilai;
+    const segar = () => { kotak.hidden = !centang.checked; if (ikut) isi.value = usul(); };
+    isi.oninput = () => { ikut = false; }; centang.onchange = segar; isiTanggal.addEventListener('input', segar); segar();
+    return { wadah: el('div', {}, el('label', { className: 'centang' }, centang, label), kotak), nyala: () => centang.checked, isi, usul };
+  };
+  const buka = baris('buka', 'Buka unggahan otomatis', !!d.buka, d.buka, 'T00:00'), tutup = baris('tutup', 'Tutup unggahan otomatis', d.tutupOtomatis !== false, d.tutup, 'T23:59');
+  return {
+    wadah: el('div', { className: 'kolom' }, el('div', { style: 'font-weight:600;font-size:14px' }, 'Jadwal unggahan (WIB)'), buka.wadah, tutup.wadah, el('p', { className: 'kecil' }, tanpaBuka + ' Tanpa jadwal tutup, unggahan ditutup lewat tombol.')),
+    // '-' = dicentang tapi kosong, supaya server menolaknya. Tutup di akhir tanggal acara dikirim kosong, jadi ikut bergeser kalau tanggalnya diganti.
+    nilai: () => ({ buka: buka.nyala() ? buka.isi.value.slice(0, 16) || '-' : '', tutupOtomatis: tutup.nyala(), tutup: !tutup.nyala() || tutup.isi.value === tutup.usul() ? '' : tutup.isi.value.slice(0, 16) || '-' })
+  };
 }
 
 /* ----- layar 15: kelola acara ----- */
@@ -588,15 +616,17 @@ function layarAcara(a, memuat, galatMuat) {
       a.status === 'Draf' && kartu('Acara ini masih draf. QR dan kodenya baru berfungsi setelah unggahan dibuka.', 'kuning'),
       galat,
       el('div', { className: 'angka' }, angka(a.foto, 'Foto masuk'), angka(a.menunggu, 'Menunggu', '#B45309'), angka(a.terpilih, 'Terpilih')),
-      el('p', { className: 'kecil' }, a.tanggal ? 'Tanggal ' + tampilTanggal(a.tanggal) + (a.tutupOtomatis ? ' · unggahan ditutup otomatis pukul 24.00' : ' · unggahan ditutup manual') : 'Tanggal belum diisi · unggahan ditutup manual'),
+      el('div', {}, el('h2', {}, 'Jadwal unggahan'),
+        el('p', { className: 'kecil' }, a.bukaMs ? 'Dibuka otomatis ' + waktuWib(a.bukaMs) : 'Dibuka lewat tombol', el('br'), a.tutupMs ? 'Ditutup otomatis ' + tutupWib(a.tutupMs) : 'Ditutup lewat tombol'),
+        el('p', { className: 'kecil' }, a.tanggal ? 'Tanggal acara ' + tampilTanggal(a.tanggal) : 'Tanggal acara belum diisi'), el('a', { className: 'tautan', href: '#atur/' + a.id }, 'Atur jadwal')),
       el('div', {}, el('h2', {}, 'Segmen'), a.segmen.map(s => el('div', { className: 'baris' }, el('span', {}, el('b', {}, s.nama)), el('span', { className: 'kecil' }, s.foto + ' foto'), tanda(s.aktif ? 'Aktif' : 'Mati'))),
         !a.segmen.length && el('p', { className: 'kecil' }, 'Tanpa segmen. Semua foto masuk ke satu album.'),
         a.segmen.length > 0 && tanpaSegmen > 0 && el('p', { className: 'kecil' }, tanpaSegmen + ' foto masuk sebelum segmen dibuat.'),
         el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, a.segmen.length ? '+ Tambah atau ubah segmen' : '+ Tambah segmen')), el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, 'Pengaturan acara')))),
     el('div', { className: 'kaki' },
-      a.status === 'Draf' ? tombol('Buka unggahan', e => ubah(e.currentTarget, 'Membuka…', { draf: false })) : el('a', { className: 'tombol', href: '#kurasi/' + a.id }, 'Buka kurasi (' + a.menunggu + ' menunggu)'),
+      a.status === 'Draf' ? tombol(a.bukaMs > Date.now() ? 'Aktifkan sesuai jadwal' : 'Buka unggahan', e => ubah(e.currentTarget, 'Membuka…', { draf: false })) : el('a', { className: 'tombol', href: '#kurasi/' + a.id }, 'Buka kurasi (' + a.menunggu + ' menunggu)'),
       a.status !== 'Draf' && el('div', { className: 'dua' },
-        a.status === 'Aktif' ? tombol('Tutup unggahan', e => ubah(e.currentTarget, 'Menutup…', { dibuka: false }), 'garis') : tombol('Buka lagi', e => ubah(e.currentTarget, 'Membuka…', { dibuka: true }), 'garis'),
+        a.status === 'Aktif' ? tombol('Tutup unggahan', e => ubah(e.currentTarget, 'Menutup…', { dibuka: false }), 'garis') : tombol(a.status === 'Terjadwal' ? 'Buka sekarang' : 'Buka lagi', e => ubah(e.currentTarget, 'Membuka…', { dibuka: true }), 'garis'),
         el('a', { className: 'tombol garis', href: '#terbit/' + a.id }, a.terbitMs ? 'Galeri terbit' : 'Terbitkan galeri'))));
 }
 const tampilTanggal = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -608,7 +638,8 @@ function cetak(a, alamat) {
 /* ----- pengaturan acara (memakai bentuk layar 14) ----- */
 function layarAtur(a) {
   const galat = el('div'), baru = [], drafAcara = a.status === 'Draf', nama = {}, aktif = {};
-  const segmen = bagianSegmen(baru), tutup = el('input', { type: 'checkbox', checked: a.tutupOtomatis });
+  const segmen = bagianSegmen(baru), tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: a.tanggal });
+  const jadwal = bagianJadwal(a, tanggal.querySelector('input'), 'Tanpa jadwal buka, unggahan dibuka lewat tombol.');
   const lama = a.segmen.map(s => { nama[s.id] = el('input', { value: s.nama, maxLength: 30, ariaLabel: 'Nama segmen ' + s.nama }); aktif[s.id] = el('input', { type: 'checkbox', checked: s.aktif });
     const baris = el('div', { className: 'dua' }, el('div', { className: 'kolom' }, nama[s.id]), el('label', { className: 'centang' }, aktif[s.id], 'Aktif')); baris.lastChild.style.flex = 'none'; return baris; });
   const simpan = async () => {
@@ -617,7 +648,7 @@ function layarAtur(a) {
     const u = {}, s = a.segmen.filter(x => nama[x.id].value.trim() !== x.nama || aktif[x.id].checked !== x.aktif).map(x => ({ id: x.id, nama: nama[x.id].value, aktif: aktif[x.id].checked })).concat(baru);
     if ($('nama').value.trim() !== a.nama) u.nama = $('nama').value;
     if ($('tgl').value !== a.tanggal) u.tanggal = $('tgl').value;
-    if (tutup.checked !== a.tutupOtomatis) u.tutupOtomatis = tutup.checked;
+    for (const [k, v] of Object.entries(jadwal.nilai())) if (v !== a[k]) u[k] = v;
     if (drafAcara && $('kode').value.trim().toUpperCase() !== a.kodeAcara) u.kode = $('kode').value;
     if (s.length) u.segmen = s;
     if (Object.keys(u).length) { await server('ubahAcara', a.id, u); beranda = null; }
@@ -625,11 +656,11 @@ function layarAtur(a) {
   };
   tampilkan(kepala('Pengaturan acara', '#acara/' + a.id),
     el('main', { className: 'isi' }, kolom('nama', 'Nama acara', { maxLength: 80, value: a.nama }),
-      el('div', { className: 'dua' }, kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: a.tanggal }), kolom('kode', 'Kode acara', { className: 'kode', maxLength: 20, value: a.kodeAcara, disabled: !drafAcara })),
+      el('div', { className: 'dua' }, tanggal, kolom('kode', 'Kode acara', { className: 'kode', maxLength: 20, value: a.kodeAcara, disabled: !drafAcara })),
       !drafAcara && el('p', { className: 'kecil' }, 'Kode tidak bisa diganti, karena QR sudah memuatnya.'),
       el('div', { className: 'kolom' }, el('div', { style: 'font-weight:600;font-size:14px' }, 'Segmen'), lama, segmen.wadah,
         el('p', { className: 'kecil' }, 'Segmen yang dimatikan tidak bisa dipilih tamu. Foto di dalamnya tetap aman.')),
-      el('label', { className: 'centang' }, tutup, 'Tutup unggahan otomatis di akhir tanggal acara'), galat),
+      jadwal.wadah, galat),
     el('div', { className: 'kaki' }, tombol('Simpan', e => jalankan(e.currentTarget, 'Menyimpan…', simpan, galat))));
 }
 
