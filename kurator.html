@@ -1,0 +1,645 @@
+<!doctype html>
+<!-- Halaman kurator: masuk (layar 21), beranda (13), acara baru (14), kelola acara (15), kurator dan akses (25).
+     "npm run rakit" mengisi klien, pembuat QR, alamat server, dan ID klien Google.
+     Teks dari server selalu dipasang sebagai teks (lihat el()), tidak pernah sebagai HTML. -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Kurator · SMAN 4 Jember</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --aksen: #1D4ED8; --tinta: #0B1F4D; --redup: #475569; --garis: #E2E8F0; --lembut: #EAF1FF; --kabut: #F5F8FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+  [hidden] { display: none !important; }
+  button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+  a, .tautan { color: var(--aksen); }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+  #aplikasi { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
+  .kepala { display: flex; align-items: center; gap: 4px; padding: 12px 24px 8px 12px; }
+  .kepala h1 { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+  .balik { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--tinta); }
+  .atas { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 6px; }
+  .atas small { font-size: 13px; color: var(--redup); } .atas h1 { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .inisial { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--lembut); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+  .isi { flex: 1; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .kaki { position: sticky; bottom: 0; padding: 14px 24px calc(20px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); display: flex; flex-direction: column; gap: 10px; }
+  .dua { display: flex; gap: 10px; } .dua > * { flex: 1; min-width: 0; }
+  .tombol { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 16px; text-align: center; text-decoration: none; }
+  .tombol.garis { background: #fff; color: var(--tinta); border: 2px solid var(--garis); }
+  .tombol:disabled { background: #E2E8F0; color: #475569; border-color: #E2E8F0; cursor: default; }
+  .tautan { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; font-weight: 700; font-size: 14px; text-align: left; text-decoration: underline; }
+  .tautan.tengah { justify-content: center; } .bahaya { color: #B91C1C; }
+  .angka { display: flex; gap: 8px; } .angka div { flex: 1; border-radius: 16px; background: var(--kabut); padding: 14px 8px; text-align: center; font-size: 13px; color: var(--redup); }
+  .angka b { display: block; font-weight: 800; font-size: 28px; line-height: 1.3; }
+  h2 { font-size: 16px; font-weight: 800; }
+  .kecil { font-size: 13px; line-height: 1.5; color: var(--redup); }
+  .tindakan { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; color: var(--tinta); text-decoration: none; }
+  .tindakan span { flex: 1; min-width: 0; font-size: 13px; color: #334155; overflow-wrap: anywhere; } .tindakan b { display: block; font-size: 15px; font-weight: 800; color: var(--tinta); }
+  .kuning { background: #FEF3C7; } .biru { background: var(--lembut); } .merah { background: #FEE2E2; color: #7F1D1D; }
+  .baris { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--garis); color: var(--tinta); text-decoration: none; }
+  .baris > span:first-of-type { flex: 1; min-width: 0; font-size: 13px; color: var(--redup); overflow-wrap: anywhere; } .baris b { display: block; font-size: 15px; font-weight: 800; color: var(--tinta); }
+  .kotak { flex: none; width: 48px; height: 48px; border-radius: 12px; background: #C7D7F5; }
+  .tanda { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; background: #E2E8F0; color: #334155; }
+  .tanda.Aktif { background: #DCFCE7; color: #14532D; }
+  .kolom { display: flex; flex-direction: column; gap: 6px; } .kolom label { font-weight: 600; font-size: 14px; }
+  .kolom input { width: 100%; height: 48px; padding: 0 14px; border: 2px solid var(--garis); border-radius: 12px; background: #fff; font-size: 16px; }
+  .kolom input:disabled { background: #F1F5F9; color: var(--redup); } .kode { letter-spacing: .06em; text-transform: uppercase; } .kode::placeholder { text-transform: none; letter-spacing: 0; }
+  .keping { display: flex; flex-wrap: wrap; gap: 8px; } .keping > span { display: flex; align-items: center; min-height: 44px; padding-left: 14px; border-radius: 999px; background: var(--lembut); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .keping > span button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; } .keping > span i { display: block; width: 24px; height: 24px; margin: 0 auto; border-radius: 50%; background: #fff; font-style: normal; line-height: 24px; }
+  .putus { min-height: 44px; padding: 0 14px; border: 2px dashed #93B4F5; border-radius: 999px; background: none; color: var(--aksen); font-size: 14px; font-weight: 600; }
+  .jatah { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--kabut); } .jatah b { font-size: 22px; font-weight: 800; }
+  .centang { display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 600; } .centang input { flex: none; width: 24px; height: 24px; accent-color: var(--aksen); }
+  .qr { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 18px; background: var(--kabut); } .qr svg { flex: none; width: 128px; height: 128px; }
+  .qr > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; } .qr strong { font-weight: 800; font-size: 20px; letter-spacing: .06em; overflow-wrap: anywhere; }
+  .kartu { border-radius: 16px; padding: 14px 16px; font-size: 14px; overflow-wrap: anywhere; }
+  .masuk { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px; } .masuk h1 { font-size: 30px; line-height: 1.15; font-weight: 800; } .masuk p { color: var(--redup); }
+  .logo { width: 56px; height: 56px; border-radius: 16px; background: var(--aksen); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+  #google { min-height: 44px; }
+  .tirai { position: fixed; inset: 0; z-index: 2; background: rgba(11,31,77,.35); } .panel { max-width: 520px; margin: 0 auto; padding: 20px 24px; background: #fff; border-radius: 0 0 24px 24px; display: flex; flex-direction: column; gap: 10px; animation: turun .25s ease; }
+  @keyframes turun { from { transform: translateY(-100%); } }
+  .pudar { opacity: .55; }
+  #cetak { display: none; }
+  @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+  @media print {
+    #aplikasi, #lapis { display: none !important; }
+    #cetak { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 30mm 15mm; text-align: center; }
+    #cetak h1 { font-size: 30pt; font-weight: 800; line-height: 1.2; } #cetak svg { width: 95mm; height: 95mm; } #cetak p { font-size: 16pt; } #cetak strong { font-size: 24pt; letter-spacing: .06em; }
+  }
+</style>
+</head>
+<body>
+<div id="aplikasi"></div>
+<div id="lapis"></div>
+<div id="cetak"></div>
+
+<script>
+/**
+ * klien-unggah.js — sisi browser untuk unggahan yang tidak menggandakan foto.
+ * Tempel di dalam <script> halaman HtmlService, atau muat sebagai berkas terpisah.
+ *
+ * Aturan:
+ *  - ID unik dibuat SATU KALI saat foto dipilih, lalu dipakai pada semua percobaan.
+ *  - Foto dikompres SATU KALI. Hasil (base64) disimpan di item dan dikirim ulang
+ *    apa adanya, jadi isi dan hash-nya tetap sama.
+ *  - Setelah percobaan pertama, SELALU tanya cekStatus() dulu sebelum mengirim
+ *    ulang byte foto. Kalau balasan hilang padahal server sudah menyimpan,
+ *    foto tidak dikirim dua kali.
+ *  - Mengetuk tombol kirim dua kali tidak membuat kiriman kedua.
+ *
+ * Keadaan item.state: antre | mengirim | terkirim | duplikat | ditolak | gagal
+ * Pasang onStatus = (item) => {...} untuk memperbarui tampilan.
+ */
+
+const JEDA = [2000, 5000, 15000];   // jeda sebelum percobaan ulang (ms)
+const MAKS_TUNGGU = 20;              // berapa kali menunggu proses lain (x3 detik)
+var onStatus = function (item) {};
+
+function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+// Diisi halaman yang berada di luar Google (Rencana B). Kosong = halaman di dalam Apps Script.
+var ALAMAT_SERVER = '';
+const BATAS_TUNGGU_MS = 120000;
+
+function panggil(nama /*, ...args */) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  if (ALAMAT_SERVER) return panggilLuar(nama, args);
+  return new Promise(function (ok, gagal) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(gagal)[nama].apply(null, args);
+  });
+}
+
+// text/plain dan tanpa header lain, supaya browser tidak mengirim permintaan OPTIONS yang
+// tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
+// credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
+async function panggilLuar(nama, args) {
+  const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
+  try {
+    const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
+    const j = await r.json();
+    if (j.galat) throw new Error(j.galat);
+    return j.hasil;
+  } finally { clearTimeout(habis); }
+}
+
+function uuidV4() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+
+/* ----- persiapan satu foto (hanya di browser) ----- */
+
+// Semua foto jadi satu ukuran: sisi terpanjang <= 1600 px dan <= 800 KB.
+// Kebanyakan foto selesai di langkah pertama. Yang masih terlalu besar turun ke langkah
+// berikutnya. Urutannya tetap, jadi foto yang sama selalu menghasilkan byte yang sama.
+// Batas di server (MAKS_BASE64) harus sedikit di atas MAKS_BYTE.
+// Catatan: HEIC tidak bisa dibaca semua browser.
+const MAKS_BYTE = 800 * 1024;
+const LANGKAH_KOMPRES = [[1600, 0.8], [1600, 0.7], [1600, 0.6], [1280, 0.6], [1024, 0.5]]; // [sisi px, mutu]
+
+async function kompres(file) {
+  const gambar = await createImageBitmap(file);
+  try {
+    for (let i = 0; i < LANGKAH_KOMPRES.length; i++) {
+      const blob = await keJpeg(gambar, LANGKAH_KOMPRES[i][0], LANGKAH_KOMPRES[i][1]);
+      if (blob.size <= MAKS_BYTE) return blob;
+    }
+  } finally { if (gambar.close) gambar.close(); }
+  throw new Error('foto tidak bisa dikecilkan');
+}
+
+function keJpeg(gambar, sisiMaks, mutu) {
+  const skala = Math.min(1, sisiMaks / Math.max(gambar.width, gambar.height));
+  const kanvas = document.createElement('canvas');
+  kanvas.width = Math.round(gambar.width * skala);
+  kanvas.height = Math.round(gambar.height * skala);
+  kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+  return new Promise(function (ok, gagal) {
+    kanvas.toBlob(function (b) { b ? ok(b) : gagal(new Error('kompres gagal')); }, 'image/jpeg', mutu);
+  });
+}
+
+function blobKeBase64(blob) {
+  return new Promise(function (ok, gagal) {
+    const r = new FileReader();
+    r.onload = function () { ok(String(r.result).split(',')[1]); };
+    r.onerror = function () { gagal(r.error); };
+    r.readAsDataURL(blob);
+  });
+}
+
+/** konteks = { acaraId, segmen, perangkat }  (segmen = ID segmen, bukan nama tampilan) */
+async function siapkan(file, konteks) {
+  const blob = await kompres(file);
+  return {
+    uploadId: uuidV4(),
+    acaraId: konteks.acaraId,
+    segmen: konteks.segmen,
+    perangkat: konteks.perangkat,
+    dataBase64: await blobKeBase64(blob),
+    state: 'antre', kode: '', janji: null
+  };
+}
+
+/* ----- pengiriman ----- */
+
+function tandai(item, state, kode) {
+  item.state = state; item.kode = kode || '';
+  onStatus(item);
+  return item;
+}
+
+function muatan(item) {
+  return { uploadId: item.uploadId, acaraId: item.acaraId, segmen: item.segmen,
+           perangkat: item.perangkat, dataBase64: item.dataBase64 };
+}
+
+/** Titik masuk dari tombol. Aman dipanggil berkali-kali untuk item yang sama. */
+function kirim(item) {
+  if (item.state === 'terkirim' || item.state === 'duplikat') return Promise.resolve(item);
+  if (item.janji) return item.janji;
+  item.janji = kirimSatu(item).then(
+    function (x) { item.janji = null; return x; },
+    function (e) { item.janji = null; throw e; }
+  );
+  return item.janji;
+}
+
+async function kirimSatu(item) {
+  tandai(item, 'mengirim');
+  let percobaan = 0, menunggu = 0, pernahKirim = false;
+
+  while (percobaan <= JEDA.length) {
+    try {
+      if (pernahKirim) {
+        // Hasil percobaan sebelumnya tidak diketahui. Tanya dulu, jangan kirim ulang buta.
+        const s = await panggil('cekStatus', item.uploadId);
+        if (s.kode === 'TERSIMPAN') return tandai(item, 'terkirim');
+        if (s.kode === 'SEDANG_DIPROSES' && menunggu++ < MAKS_TUNGGU) { await tunggu(3000); continue; }
+        if (s.kode === 'ID_TIDAK_VALID') return tandai(item, 'ditolak', s.kode);
+        // BELUM_ADA atau GAGAL: aman mengirim ulang dengan ID yang sama.
+      }
+      pernahKirim = true;
+      const r = await panggil('simpanFoto', muatan(item));
+      if (r.ok) return tandai(item, r.kode === 'DUPLIKAT' ? 'duplikat' : 'terkirim', r.kode);
+      if (r.bolehUlang === false) return tandai(item, 'ditolak', r.kode); // KUOTA_HABIS, ACARA_DITUTUP, dst.
+    } catch (e) {
+      // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
+    }
+    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    percobaan++;
+  }
+  // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
+  return tandai(item, 'gagal');
+}
+
+</script>
+<script>
+/**
+ * qr.js — membuat kode QR di browser, tanpa layanan luar dan tanpa pustaka.
+ * Mode byte, koreksi galat tingkat M (tahan sekitar 15% rusak), versi 1 sampai 10
+ * (paling panjang 213 byte). Mengikuti ISO/IEC 18004.
+ *
+ * buatQr(teks) -> larik baris berisi true (gelap) / false (terang), tanpa tepi putih.
+ */
+function buatQr(teks) {
+  const KOREKSI = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLOK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const data = Array.from(new TextEncoder().encode(teks));
+
+  const modulMentah = v => {
+    let n = (16 * v + 128) * v + 64;
+    if (v >= 2) { const a = Math.floor(v / 7) + 2; n -= (25 * a - 10) * a - 55; if (v >= 7) n -= 36; }
+    return n;
+  };
+  const kapasitas = v => Math.floor(modulMentah(v) / 8) - KOREKSI[v] * BLOK[v];
+  let versi = 1;
+  while (versi <= 10 && data.length + (versi < 10 ? 2 : 3) > kapasitas(versi)) versi++;
+  if (versi > 10) throw new Error('teks terlalu panjang untuk QR');
+
+  // ---- bit data: mode 0100, panjang, isi, penutup, pengisi
+  const bit = [], tambah = (nilai, n) => { for (let i = n - 1; i >= 0; i--) bit.push(nilai >>> i & 1); };
+  tambah(4, 4); tambah(data.length, versi < 10 ? 8 : 16); data.forEach(b => tambah(b, 8));
+  tambah(0, Math.min(4, kapasitas(versi) * 8 - bit.length)); tambah(0, (8 - bit.length % 8) % 8);
+  const kata = []; for (let i = 0; i < bit.length; i += 8) kata.push(parseInt(bit.slice(i, i + 8).join(''), 2));
+  for (let p = 0xEC; kata.length < kapasitas(versi); p ^= 0xEC ^ 0x11) kata.push(p);
+
+  // ---- koreksi galat Reed-Solomon per blok, lalu dijalin
+  const kali = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = z << 1 ^ (z >>> 7) * 0x11D; z ^= (y >>> i & 1) * x; } return z; };
+  const derajat = KOREKSI[versi], pembagi = Array(derajat - 1).fill(0).concat(1);
+  for (let i = 0, akar = 1; i < derajat; i++, akar = kali(akar, 2)) {
+    for (let j = 0; j < derajat; j++) { pembagi[j] = kali(pembagi[j], akar); if (j + 1 < derajat) pembagi[j] ^= pembagi[j + 1]; }
+  }
+  const sisaBagi = d => {
+    const s = Array(derajat).fill(0);
+    for (const b of d) { const f = b ^ s.shift(); s.push(0); pembagi.forEach((k, i) => { s[i] ^= kali(k, f); }); }
+    return s;
+  };
+  const total = Math.floor(modulMentah(versi) / 8), nBlok = BLOK[versi], nPendek = nBlok - total % nBlok;
+  const panjangData = Math.floor(total / nBlok) - derajat, blok = [];
+  for (let i = 0, k = 0; i < nBlok; i++) { const d = kata.slice(k, k += panjangData + (i < nPendek ? 0 : 1)); blok.push({ d, e: sisaBagi(d) }); }
+  const akhir = [];
+  for (let i = 0; i <= panjangData; i++) for (const b of blok) if (i < b.d.length) akhir.push(b.d[i]);
+  for (let i = 0; i < derajat; i++) for (const b of blok) akhir.push(b.e[i]);
+
+  // ---- pola tetap
+  const n = versi * 4 + 17, m = Array.from({ length: n }, () => Array(n).fill(false)), tetap = m.map(r => r.slice());
+  const isi = (x, y, gelap) => { if (x >= 0 && y >= 0 && x < n && y < n) { m[y][x] = gelap; tetap[y][x] = true; } };
+  for (let i = 0; i < n; i++) { isi(6, i, i % 2 === 0); isi(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const j = Math.max(Math.abs(dx), Math.abs(dy)); isi(cx + dx, cy + dy, j !== 2 && j !== 4);
+  }
+  if (versi >= 2) {
+    const a = Math.floor(versi / 7) + 2, langkah = Math.ceil((versi * 4 + 4) / (a * 2 - 2)) * 2, pos = [6];
+    for (let p = n - 7; pos.length < a; p -= langkah) pos.splice(1, 0, p);
+    pos.forEach((x, i) => pos.forEach((y, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === a - 1) || (i === a - 1 && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) isi(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+  }
+  if (versi >= 7) {
+    let s = versi; for (let i = 0; i < 12; i++) s = s << 1 ^ (s >>> 11) * 0x1F25;
+    const v = versi << 12 | s;
+    for (let i = 0; i < 18; i++) { const a = n - 11 + i % 3, b = Math.floor(i / 3), g = (v >>> i & 1) === 1; isi(a, b, g); isi(b, a, g); }
+  }
+  const format = topeng => { // tingkat M = 00
+    let s = topeng; for (let i = 0; i < 10; i++) s = s << 1 ^ (s >>> 9) * 0x537;
+    const f = (topeng << 10 | s) ^ 0x5412, g = i => (f >>> i & 1) === 1;
+    for (let i = 0; i <= 5; i++) isi(8, i, g(i));
+    isi(8, 7, g(6)); isi(8, 8, g(7)); isi(7, 8, g(8));
+    for (let i = 9; i < 15; i++) isi(14 - i, 8, g(i));
+    for (let i = 0; i < 8; i++) isi(n - 1 - i, 8, g(i));
+    for (let i = 8; i < 15; i++) isi(8, n - 15 + i, g(i));
+    isi(8, n - 8, true);
+  };
+  format(0);
+
+  // ---- isi data zigzag dari kanan bawah
+  let i = 0;
+  for (let kanan = n - 1; kanan >= 1; kanan -= 2) {
+    if (kanan === 6) kanan = 5;
+    for (let t = 0; t < n; t++) for (let j = 0; j < 2; j++) {
+      const x = kanan - j, y = (kanan + 1 & 2) === 0 ? n - 1 - t : t;
+      if (!tetap[y][x] && i < akhir.length * 8) { m[y][x] = (akhir[i >>> 3] >>> (7 - (i & 7)) & 1) === 1; i++; }
+    }
+  }
+
+  // ---- pilih topeng yang paling mudah dibaca
+  const TOPENG = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2,
+    (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+  const pasang = t => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!tetap[y][x] && TOPENG[t](x, y) === 0) m[y][x] = !m[y][x]; };
+  const nilai = () => {
+    let s = 0, gelap = 0;
+    for (const baca of [(a, b) => m[a][b], (a, b) => m[b][a]]) for (let a = 0; a < n; a++) {
+      let teksBaris = '', lari = 0;
+      for (let b = 0; b < n; b++) {
+        lari = b && baca(a, b) === baca(a, b - 1) ? lari + 1 : 1;
+        if (lari === 5) s += 3; else if (lari > 5) s++;
+        teksBaris += baca(a, b) ? '1' : '0';
+      }
+      for (const pola of ['10111010000', '00001011101']) for (let k = teksBaris.indexOf(pola); k >= 0; k = teksBaris.indexOf(pola, k + 1)) s += 40;
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (m[y][x]) gelap++;
+      if (x && y && m[y][x] === m[y - 1][x] && m[y][x] === m[y][x - 1] && m[y][x] === m[y - 1][x - 1]) s += 3;
+    }
+    return s + Math.floor(Math.abs(gelap * 20 - n * n * 10) / (n * n)) * 10;
+  };
+  let terbaik = 0, terendah = Infinity;
+  for (let t = 0; t < 8; t++) { pasang(t); format(t); const s = nilai(); if (s < terendah) { terendah = s; terbaik = t; } pasang(t); }
+  pasang(terbaik); format(terbaik);
+  return m;
+}
+
+</script>
+<script>
+ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
+const ID_KLIEN = '900165215692-peo8nf1a2itndqc2ofljdjj5r87vchft.apps.googleusercontent.com';
+const HALAMAN_TAMU = new URL('./', location.href.split(/[?#]/)[0]).href;
+
+const PESAN = {
+  BUKAN_KURATOR: 'Akun ini belum terdaftar sebagai kurator. Minta admin menambahkanmu.',
+  EMAIL_TIDAK_DIDUKUNG: 'Pakai akun Gmail atau akun Google sekolah.',
+  TOKEN_TIDAK_SAH: 'Login tidak bisa diperiksa. Coba masuk lagi.',
+  GOOGLE_TIDAK_TERJANGKAU: 'Google sedang tidak bisa dihubungi. Coba lagi sebentar.',
+  SIBUK: 'Server sedang ramai. Coba lagi sebentar.', GAGAL_SIMPAN: 'Folder acara gagal dibuat. Coba lagi.',
+  BUKAN_ADMIN: 'Hanya admin yang bisa membuka bagian ini.', ACARA_TIDAK_ADA: 'Acara ini tidak ditemukan.',
+  NAMA_KOSONG: 'Isi nama acara.', TANGGAL_SALAH: 'Tanggalnya tidak benar.',
+  TANGGAL_DIPERLUKAN: 'Isi tanggal, atau matikan tutup otomatis.', TANGGAL_LEWAT: 'Tanggalnya sudah lewat, jadi unggahan akan langsung tertutup. Ganti tanggal, atau matikan tutup otomatis.',
+  KODE_SALAH: 'Kode acara berisi 4 sampai 20 huruf atau angka.', KODE_DIPAKAI: 'Kode ini sudah dipakai acara lain.', KODE_TERKUNCI: 'Kode tidak bisa diganti setelah acara aktif, karena QR sudah memuatnya.',
+  SEGMEN_KOSONG: 'Nama segmen tidak boleh kosong.', SEGMEN_KEMBAR: 'Ada dua segmen dengan nama yang sama.', SEGMEN_TERLALU_BANYAK: 'Paling banyak 20 segmen.', SEGMEN_HABIS: 'Sisakan paling sedikit satu segmen yang aktif.',
+  EMAIL_SALAH: 'Alamat emailnya belum benar.', SUDAH_KURATOR: 'Akun ini sudah menjadi kurator.', PEMILIK_TETAP: 'Akun pemilik tidak bisa dicabut.', DIRI_SENDIRI: 'Kamu tidak bisa mencabut aksesmu sendiri.'
+};
+const PUTUS = 'Server tidak bisa dihubungi. Periksa sinyalmu, lalu coba lagi.';
+
+/* ----- pembantu tampilan ----- */
+const $ = id => document.getElementById(id);
+function el(jenis, sifat, ...isi) {
+  const e = document.createElement(jenis);
+  for (const [k, v] of Object.entries(sifat || {})) { if (k.startsWith('aria')) e.setAttribute('aria-' + k.slice(4).toLowerCase(), v); else if (k in e) e[k] = v; else e.setAttribute(k, v); }
+  e.append(...isi.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false)); return e;
+}
+const tampilkan = (...isi) => { $('aplikasi').replaceChildren(...isi.filter(Boolean)); };
+const kartu = (teks, warna = 'merah') => el('div', { className: 'kartu ' + warna, role: warna === 'merah' ? 'alert' : 'status' }, teks);
+const tautan = (teks, onclick, kelas = '') => el('button', { type: 'button', className: 'tautan ' + kelas, onclick }, teks);
+const tombol = (teks, onclick, kelas = '') => el('button', { type: 'button', className: 'tombol ' + kelas, onclick }, teks);
+const tanda = s => el('span', { className: 'tanda ' + s }, s);
+function kepala(judul, tujuan, kanan) {
+  const b = el('a', { className: 'balik', href: tujuan, ariaLabel: 'Kembali' });
+  b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  return el('div', { className: 'kepala' }, b, el('h1', {}, judul), kanan);
+}
+function gambarQr(teks) {
+  const m = buatQr(teks), n = m.length + 8, ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  let d = ''; m.forEach((r, y) => r.forEach((g, x) => { if (g) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; }));
+  svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Kode QR acara'); svg.setAttribute('shape-rendering', 'crispEdges');
+  const latar = document.createElementNS(ns, 'rect'), pola = document.createElementNS(ns, 'path');
+  latar.setAttribute('width', n); latar.setAttribute('height', n); latar.setAttribute('fill', '#fff'); pola.setAttribute('d', d); pola.setAttribute('fill', '#0B1F4D');
+  svg.append(latar, pola); return svg;
+}
+// Tombol dikunci selama menunggu, jadi ketukan kedua tidak mengirim apa pun.
+async function jalankan(t, teks, kerja, wadahGalat) {
+  if (t.disabled) return;
+  const asli = t.textContent; t.disabled = true; t.textContent = teks; if (wadahGalat) wadahGalat.replaceChildren();
+  try { await kerja(); }
+  catch (e) { if (!e.diam) { if (!wadahGalat) throw e; wadahGalat.replaceChildren(kartu(e.pesan || 'Terjadi kesalahan.')); wadahGalat.scrollIntoView({ block: 'nearest' }); } }
+  finally { t.disabled = false; t.textContent = asli; }
+}
+
+/* ----- sesi dan server ----- */
+// sessionStorage: sesi hilang saat tab ditutup, jadi HP pinjaman tidak tetap masuk.
+let sesi = sessionStorage.getItem('sesi') || '', beranda = null, acaraTersimpan = {}, draf = null;
+
+async function server(fn, ...args) {
+  let r;
+  try { r = await panggil(fn, sesi, ...args); } catch (e) { throw { pesan: PUTUS }; }
+  if (r.kode === 'SESI_TIDAK_BERLAKU') { keluar('Sesi masukmu sudah berakhir atau aksesmu dicabut. Masuk lagi untuk melanjutkan.'); throw { diam: true }; }
+  if (!r.ok) throw { pesan: PESAN[r.kode] || 'Gagal: ' + r.kode, kode: r.kode };
+  if (r.acara && r.acara.id) acaraTersimpan[r.acara.id] = r.acara;
+  return r;
+}
+function keluar(pesan) {
+  sesi = ''; beranda = null; acaraTersimpan = {}; draf = null; sessionStorage.removeItem('sesi'); $('lapis').replaceChildren(); layarMasuk(pesan);
+}
+
+/* ----- layar 21: masuk ----- */
+let googleAda = false;
+function layarMasuk(pesan) {
+  nomor++;
+  tampilkan(el('main', { className: 'masuk' }, el('div', { className: 'logo' }, 'S4'), el('h1', {}, 'Masuk kurator'),
+    el('p', {}, 'Gunakan akun Google yang sudah didaftarkan sebagai kurator.'), el('div', { id: 'google' }), el('div', { id: 'pesanMasuk' }, pesan ? kartu(pesan) : null)));
+  gambarTombolGoogle();
+}
+function gambarTombolGoogle() {
+  if (!googleAda || !$('google') || $('google').childElementCount) return;
+  google.accounts.id.renderButton($('google'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'id', width: Math.min(400, $('google').clientWidth) });
+}
+function googleSiap() { google.accounts.id.initialize({ client_id: ID_KLIEN, callback: terima }); googleAda = true; gambarTombolGoogle(); }
+function googleGagal() { if ($('pesanMasuk')) $('pesanMasuk').replaceChildren(kartu('Tombol Google tidak bisa dimuat. Periksa sinyalmu, lalu muat ulang.')); }
+async function terima(jawaban) {
+  const tulis = (t, w) => { if ($('pesanMasuk')) $('pesanMasuk').replaceChildren(kartu(t, w)); };
+  tulis('Memeriksa…', 'biru');
+  try {
+    const r = await panggil('masukKurator', jawaban.credential);
+    if (!r.ok) return tulis((PESAN[r.kode] || 'Gagal masuk: ' + r.kode) + (r.email ? ' (' + r.email + ')' : ''));
+    sesi = r.sesi; sessionStorage.setItem('sesi', sesi); buka();
+  } catch (e) { tulis(PUTUS); }
+}
+
+/* ----- layar 13: beranda ----- */
+function layarBeranda(memuat, galat) {
+  const b = beranda, saya = b && b.saya;
+  const huruf = saya ? (saya.nama || saya.email).split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase() : '';
+  const TINDAKAN = {
+    menunggu: t => [t.n + ' foto menunggu', t.nama, 'kuning'],
+    tutup: t => ['Unggahan segera ditutup', t.nama + ' · cek apakah perlu diperpanjang', 'biru'],
+    lewat: t => ['Acara lewat tanggal, unggahan masih dibuka', t.nama + ' · tutup atau perpanjang', 'kuning']
+  };
+  const angka = (n, teks, warna) => { const x = el('div', {}, el('b', {}, b ? String(n) : '–'), teks); x.firstChild.style.color = warna; return x; };
+  tampilkan(
+    el('div', { className: 'atas' }, el('div', {}, el('small', {}, 'Kurator · SMAN 4 Jember'), el('h1', {}, 'Beranda')),
+      saya && el('button', { type: 'button', className: 'inisial', ariaLabel: 'Menu akun', onclick: bukaPanel }, huruf)),
+    el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') },
+      galat && el('div', { className: 'kolom' }, kartu(galat), tautan('Coba lagi', buka)),
+      el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', '#B45309'), angka(b && b.jumlah.selesai, 'Acara selesai', '#475569')),
+      b && b.tindakan.length > 0 && [el('h2', {}, 'Perlu tindakan'), b.tindakan.slice(0, 5).map(t => {
+        const [judul, ket, warna] = TINDAKAN[t.jenis](t);
+        return el('a', { className: 'tindakan ' + warna, href: '#acara/' + t.id }, el('span', {}, el('b', {}, judul), ket), el('b', { ariaHidden: 'true' }, '›'));
+      })],
+      el('div', {}, el('h2', {}, 'Acara saya'), b ? (b.acara.length ? b.acara.map(a => el('a', { className: 'baris', href: '#acara/' + a.id }, el('i', { className: 'kotak' }),
+        el('span', {}, el('b', {}, a.nama), (a.foto ? a.foto + ' foto' : 'Belum ada foto') + (a.segmen ? ' · ' + a.segmen + ' segmen' : '')), tanda(a.status)))
+        : el('p', { className: 'kecil' }, 'Belum ada acara. Buat yang pertama lewat tombol di bawah.')) : !galat && el('p', { className: 'kecil', role: 'status' }, 'Memuat…'))),
+    el('div', { className: 'kaki' }, el('a', { className: 'tombol', href: '#buat' }, '+ Buat acara baru')));
+}
+function bukaPanel() {
+  const s = beranda.saya, tutup = () => { $('lapis').replaceChildren(); removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') tutup(); };
+  const panel = el('div', { className: 'panel', role: 'dialog', ariaLabel: 'Menu akun' }, el('div', {}, el('h2', {}, s.nama || s.email), el('div', { className: 'kecil' }, s.email + ' · ' + s.peran)),
+    s.peran === 'Admin' && tombol('Kurator dan akses', () => { tutup(); location.hash = 'kurator'; }, 'garis'),
+    tombol('Keluar', () => { tutup(); if (googleAda) google.accounts.id.disableAutoSelect(); history.replaceState(null, '', location.pathname + location.search); keluar(); }, 'garis'), tautan('Tutup', tutup, 'tengah'));
+  $('lapis').replaceChildren(el('div', { className: 'tirai', onclick: e => { if (e.target === e.currentTarget) tutup(); } }, panel));
+  addEventListener('keydown', esc); panel.querySelector('button').focus();
+}
+
+/* ----- isian acara, dipakai layar 14 dan pengaturan ----- */
+const kolom = (id, label, sifat) => el('div', { className: 'kolom' }, el('label', { htmlFor: id }, label), el('input', { id, autocomplete: 'off', ...sifat }));
+function bagianSegmen(daftar, ubah) {
+  // Tambahan lama hanya bisa dimatikan. Tambahan baru yang belum disimpan bisa dibuang.
+  const wadah = el('div', { className: 'keping' }), isian = el('input', { id: 'segmenBaru', maxLength: 30, placeholder: 'Contoh: Upacara', autocomplete: 'off' });
+  const kotak = el('div', { className: 'dua', hidden: true }, el('div', { className: 'kolom' }, el('label', { htmlFor: 'segmenBaru' }, 'Nama segmen'), isian), tombol('Tambah', () => tambah(true), 'garis'));
+  kotak.lastChild.style.cssText = 'flex:none;width:auto;align-self:flex-end;min-height:48px';
+  function tambah(lagi) {
+    const nama = isian.value.trim().replace(/\s+/g, ' ');
+    if (nama && !daftar.some(s => s.nama.toLowerCase() === nama.toLowerCase())) { daftar.push({ nama, aktif: true }); ubah && ubah(); }
+    isian.value = ''; gambar(); if (lagi) isian.focus();
+  }
+  isian.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tambah(true); } };
+  function gambar() {
+    wadah.replaceChildren(...daftar.filter(s => !s.id).map(s => el('span', {}, s.nama, el('button', { type: 'button', ariaLabel: 'Hapus segmen ' + s.nama, onclick: () => { daftar.splice(daftar.indexOf(s), 1); gambar(); } }, el('i', {}, '×')))),
+      ...(kotak.hidden ? [el('button', { type: 'button', className: 'putus', onclick: () => { kotak.hidden = false; gambar(); isian.focus(); } }, '+ Tambah segmen')] : []));
+  }
+  gambar();
+  return { wadah: el('div', { className: 'kolom' }, wadah, kotak), rampung: () => tambah(false) };
+}
+
+/* ----- layar 14: acara baru ----- */
+function layarBuat() {
+  // ID dibuat sekali per formulir dan dipakai pada semua percobaan, jadi acara tidak bisa kembar.
+  draf = draf || { id: uuidV4(), segmen: [] };
+  const galat = el('div'), segmen = bagianSegmen(draf.segmen);
+  const nama = kolom('nama', 'Nama acara', { maxLength: 80, placeholder: 'Contoh: Wisuda Angkatan 2026', value: draf.nama || '' });
+  const tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: draf.tanggal || '' });
+  const kode = kolom('kode', 'Kode acara', { className: 'kode', maxLength: 20, placeholder: 'Otomatis', value: draf.kode || '' });
+  const tutup = el('input', { type: 'checkbox', checked: draf.tutupOtomatis !== false });
+  const simpan = sebagaiDraf => async () => {
+    segmen.rampung();
+    Object.assign(draf, { nama: $('nama').value, tanggal: $('tgl').value, kode: $('kode').value, tutupOtomatis: tutup.checked });
+    const r = await server('buatAcara', { ...draf, draf: sebagaiDraf });
+    draf = null; beranda = null; location.replace('#' + (sebagaiDraf ? '' : 'acara/' + r.acara.id));
+  };
+  tampilkan(kepala('Acara baru', '#'),
+    el('main', { className: 'isi', oninput: () => galat.replaceChildren() }, nama, el('div', { className: 'dua' }, tanggal, kode),
+      el('div', { className: 'kolom' }, el('div', { style: 'font-weight:600;font-size:14px' }, 'Segmen (opsional)'), segmen.wadah,
+        el('p', { className: 'kecil' }, 'Segmen membagi satu acara jadi beberapa bagian. Tamu memilih segmen saat mengunggah.')),
+      el('div', { className: 'jatah' }, el('div', {}, el('div', { style: 'font-weight:600' }, 'Jatah foto per perangkat'), el('div', { className: 'kecil' }, 'Berlaku untuk seluruh acara')), el('b', {}, '10')),
+      el('label', { className: 'centang' }, tutup, 'Tutup unggahan otomatis di akhir tanggal acara'), galat),
+    el('div', { className: 'kaki' }, tombol('Buat acara dan lihat QR', e => jalankan(e.currentTarget, 'Membuat acara…', simpan(false), galat)),
+      tautan('Simpan sebagai draf', e => jalankan(e.currentTarget, 'Menyimpan…', simpan(true), galat), 'tengah')));
+}
+
+/* ----- layar 15: kelola acara ----- */
+function layarAcara(a, memuat, galatMuat) {
+  const alamat = HALAMAN_TAMU + '?k=' + a.kodeAcara, galat = el('div', {}, galatMuat ? kartu(galatMuat) : null);
+  const ubah = (t, teks, u) => jalankan(t, teks, async () => { const r = await server('ubahAcara', a.id, u); beranda = null; layarAcara(r.acara); }, galat);
+  const salin = tautan('Salin link', async () => {
+    try { await navigator.clipboard.writeText(alamat); salin.textContent = 'Tersalin'; } catch (e) { prompt('Salin link ini:', alamat); }
+    setTimeout(() => { salin.textContent = 'Salin link'; }, 2000);
+  });
+  const tanpaSegmen = a.foto - a.segmen.reduce((n, s) => n + s.foto, 0);
+  const angka = (n, teks, warna) => { const x = el('div', {}, el('b', {}, String(n)), teks); if (warna) x.firstChild.style.color = warna; return x; };
+  tampilkan(kepala(a.nama, '#', tanda(a.status)),
+    el('main', { className: 'isi' + (memuat ? ' pudar' : '') },
+      el('div', { className: 'qr' }, gambarQr(alamat), el('div', {}, el('span', { className: 'kecil' }, 'Kode acara'), el('strong', {}, a.kodeAcara), salin, tautan('Cetak kartu QR', () => cetak(a, alamat)))),
+      a.status === 'Draf' && kartu('Acara ini masih draf. QR dan kodenya baru berfungsi setelah unggahan dibuka.', 'kuning'),
+      galat,
+      el('div', { className: 'angka' }, angka(a.foto, 'Foto masuk'), angka(a.menunggu, 'Menunggu', '#B45309'), angka(a.terpilih, 'Terpilih')),
+      el('p', { className: 'kecil' }, a.tanggal ? 'Tanggal ' + tampilTanggal(a.tanggal) + (a.tutupOtomatis ? ' · unggahan ditutup otomatis pukul 24.00' : ' · unggahan ditutup manual') : 'Tanggal belum diisi · unggahan ditutup manual'),
+      el('div', {}, el('h2', {}, 'Segmen'), a.segmen.map(s => el('div', { className: 'baris' }, el('span', {}, el('b', {}, s.nama)), el('span', { className: 'kecil' }, s.foto + ' foto'), tanda(s.aktif ? 'Aktif' : 'Mati'))),
+        !a.segmen.length && el('p', { className: 'kecil' }, 'Tanpa segmen. Semua foto masuk ke satu album.'),
+        a.segmen.length > 0 && tanpaSegmen > 0 && el('p', { className: 'kecil' }, tanpaSegmen + ' foto masuk sebelum segmen dibuat.'),
+        el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, a.segmen.length ? '+ Tambah atau ubah segmen' : '+ Tambah segmen')), el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, 'Pengaturan acara')))),
+    el('div', { className: 'kaki' },
+      a.status === 'Draf' ? tombol('Buka unggahan', e => ubah(e.currentTarget, 'Membuka…', { draf: false })) : el('button', { type: 'button', className: 'tombol', disabled: true }, 'Buka kurasi (' + a.menunggu + ' menunggu)'),
+      a.status !== 'Draf' && el('div', { className: 'dua' },
+        a.status === 'Aktif' ? tombol('Tutup unggahan', e => ubah(e.currentTarget, 'Menutup…', { dibuka: false }), 'garis') : tombol('Buka lagi', e => ubah(e.currentTarget, 'Membuka…', { dibuka: true }), 'garis'),
+        el('button', { type: 'button', className: 'tombol garis', disabled: true }, 'Terbitkan galeri')),
+      a.status !== 'Draf' && el('p', { className: 'kecil', style: 'text-align:center' }, 'Kurasi dan penerbitan dibangun di langkah berikutnya.')));
+}
+const tampilTanggal = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+function cetak(a, alamat) {
+  $('cetak').replaceChildren(el('h1', {}, a.nama), el('p', {}, 'Pindai untuk mengirim fotomu. Tanpa akun.'), gambarQr(alamat), el('p', {}, 'Kode acara'), el('strong', {}, a.kodeAcara), el('p', { style: 'font-size:11pt' }, alamat.replace(/^https?:\/\//, '')));
+  print();
+}
+
+/* ----- pengaturan acara (memakai bentuk layar 14) ----- */
+function layarAtur(a) {
+  const galat = el('div'), baru = [], drafAcara = a.status === 'Draf', nama = {}, aktif = {};
+  const segmen = bagianSegmen(baru), tutup = el('input', { type: 'checkbox', checked: a.tutupOtomatis });
+  const lama = a.segmen.map(s => { nama[s.id] = el('input', { value: s.nama, maxLength: 30, ariaLabel: 'Nama segmen ' + s.nama }); aktif[s.id] = el('input', { type: 'checkbox', checked: s.aktif });
+    const baris = el('div', { className: 'dua' }, el('div', { className: 'kolom' }, nama[s.id]), el('label', { className: 'centang' }, aktif[s.id], 'Aktif')); baris.lastChild.style.flex = 'none'; return baris; });
+  const simpan = async () => {
+    segmen.rampung();
+    // Hanya yang benar-benar berubah yang dikirim, supaya tidak menimpa perubahan kurator lain.
+    const u = {}, s = a.segmen.filter(x => nama[x.id].value.trim() !== x.nama || aktif[x.id].checked !== x.aktif).map(x => ({ id: x.id, nama: nama[x.id].value, aktif: aktif[x.id].checked })).concat(baru);
+    if ($('nama').value.trim() !== a.nama) u.nama = $('nama').value;
+    if ($('tgl').value !== a.tanggal) u.tanggal = $('tgl').value;
+    if (tutup.checked !== a.tutupOtomatis) u.tutupOtomatis = tutup.checked;
+    if (drafAcara && $('kode').value.trim().toUpperCase() !== a.kodeAcara) u.kode = $('kode').value;
+    if (s.length) u.segmen = s;
+    if (Object.keys(u).length) { await server('ubahAcara', a.id, u); beranda = null; }
+    location.replace('#acara/' + a.id);
+  };
+  tampilkan(kepala('Pengaturan acara', '#acara/' + a.id),
+    el('main', { className: 'isi' }, kolom('nama', 'Nama acara', { maxLength: 80, value: a.nama }),
+      el('div', { className: 'dua' }, kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: a.tanggal }), kolom('kode', 'Kode acara', { className: 'kode', maxLength: 20, value: a.kodeAcara, disabled: !drafAcara })),
+      !drafAcara && el('p', { className: 'kecil' }, 'Kode tidak bisa diganti, karena QR sudah memuatnya.'),
+      el('div', { className: 'kolom' }, el('div', { style: 'font-weight:600;font-size:14px' }, 'Segmen'), lama, segmen.wadah,
+        el('p', { className: 'kecil' }, 'Segmen yang dimatikan tidak bisa dipilih tamu. Foto di dalamnya tetap aman.')),
+      el('label', { className: 'centang' }, tutup, 'Tutup unggahan otomatis di akhir tanggal acara'), galat),
+    el('div', { className: 'kaki' }, tombol('Simpan', e => jalankan(e.currentTarget, 'Menyimpan…', simpan, galat))));
+}
+
+/* ----- layar 25: kurator dan akses ----- */
+function layarKurator(daftar, galatMuat) {
+  const galat = el('div', {}, galatMuat ? kartu(galatMuat) : null);
+  const cabut = k => { const t = tautan('Cabut akses', () => {
+    if (!t.dataset.yakin) { t.dataset.yakin = '1'; t.textContent = 'Yakin cabut?'; setTimeout(() => { if (!t.disabled && t.isConnected) { delete t.dataset.yakin; t.textContent = 'Cabut akses'; } }, 4000); return; }
+    jalankan(t, 'Mencabut…', async () => layarKurator((await server('cabutKurator', k.email)).kurator), galat);
+  }, 'bahaya'); t.setAttribute('aria-label', 'Cabut akses ' + k.email); return t; };
+  const tambah = e => jalankan($('tombolTambah'), 'Menambahkan…', async () => layarKurator((await server('tambahKurator', $('em').value)).kurator), galat);
+  tampilkan(kepala('Kurator dan akses', '#'),
+    el('main', { className: 'isi' }, el('div', {}, daftar ? daftar.map(k => el('div', { className: 'baris' }, el('i', { className: 'inisial', style: 'font-style:normal' }, (k.nama || k.email)[0].toUpperCase()),
+      el('span', {}, el('b', {}, k.nama || 'Belum pernah masuk'), k.email), el('div', { style: 'text-align:right;font-size:13px' }, el('div', { style: 'font-weight:700' }, k.peran), k.pemilik ? el('div', { className: 'kecil' }, 'Pemilik akun') : k.saya ? el('div', { className: 'kecil' }, 'Kamu') : cabut(k))))
+      : !galatMuat && el('p', { className: 'kecil', role: 'status' }, 'Memuat…')),
+      daftar && [kolom('em', 'Tambah kurator', { type: 'email', inputMode: 'email', placeholder: 'Email Google', maxLength: 100, onkeydown: e => { if (e.key === 'Enter') tambah(); } }),
+        el('p', { className: 'kecil' }, 'Akun pemilik tidak bisa dicabut dari sini. Akses yang dicabut langsung berhenti saat itu juga. Pakai Gmail atau akun Google sekolah.')], galat, galatMuat && tautan('Coba lagi', buka)),
+    daftar && el('div', { className: 'kaki' }, el('button', { type: 'button', id: 'tombolTambah', className: 'tombol', onclick: tambah }, 'Tambahkan kurator')));
+}
+
+/* ----- perpindahan layar ----- */
+// nomor: jawaban server yang terlambat tidak boleh menimpa layar yang sudah berganti.
+let nomor = 0;
+async function buka() {
+  if (!sesi) return layarMasuk();
+  const ini = ++nomor, [layar, id] = location.hash.slice(1).split('/'), masih = () => ini === nomor;
+  $('lapis').replaceChildren(); scrollTo(0, 0);
+  if (layar !== 'buat') draf = null;
+  if (layar === 'buat') return layarBuat();
+  const gagal = (e, gambar) => { if (!e.diam && masih()) gambar(e.pesan || 'Terjadi kesalahan.'); };
+  if (layar === 'kurator') {
+    layarKurator();
+    try { const r = await server('daftarKurator'); if (masih()) layarKurator(r.kurator); } catch (e) { gagal(e, p => layarKurator(null, p)); }
+  } else if ((layar === 'acara' || layar === 'atur') && id) {
+    // Pengaturan memakai data terbaru, jadi menunggu server dulu.
+    const ada = acaraTersimpan[id], tunggu = (p) => tampilkan(kepala(ada ? ada.nama : 'Acara', '#'), el('main', { className: 'isi' }, p ? [kartu(p), tautan('Coba lagi', buka)] : el('p', { className: 'kecil', role: 'status' }, 'Memuat…')));
+    ada && layar === 'acara' ? layarAcara(ada, true) : tunggu();
+    try { const r = await server('detailAcara', id); if (masih()) (layar === 'atur' ? layarAtur : layarAcara)(r.acara); }
+    catch (e) { gagal(e, p => ada && layar === 'acara' ? layarAcara(ada, false, p) : tunggu(p)); }
+  } else {
+    layarBeranda(true);
+    try { const r = await server('berandaKurator'); beranda = r; if (masih()) layarBeranda(); } catch (e) { gagal(e, p => layarBeranda(false, p)); }
+  }
+}
+addEventListener('hashchange', buka);
+buka();
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="googleSiap()" onerror="googleGagal()"></script>
+</body>
+</html>
