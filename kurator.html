@@ -482,6 +482,7 @@ function layarBeranda(memuat, galat) {
   const b = beranda, saya = b && b.saya;
   const huruf = saya ? (saya.nama || saya.email).split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase() : '';
   const TINDAKAN = {
+    gagal: t => ['Unggahan gagal disimpan (' + t.n + ')', 'Foto diterima server tapi belum masuk Drive', 'kuning'],
     hapus: t => [t.n + ' permintaan penghapusan', 'Foto disembunyikan sementara, menunggu keputusanmu', 'merah'],
     menunggu: t => [t.n + ' foto menunggu', t.nama, 'kuning'],
     tutup: t => ['Unggahan segera ditutup', t.nama + ' · cek apakah perlu diperpanjang', 'biru'],
@@ -496,7 +497,7 @@ function layarBeranda(memuat, galat) {
       el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', '#B45309'), angka(b && b.jumlah.selesai, 'Acara selesai', '#475569')),
       b && b.tindakan.length > 0 && [el('h2', {}, 'Perlu tindakan'), b.tindakan.slice(0, 5).map(t => {
         const [judul, ket, warna] = TINDAKAN[t.jenis](t);
-        return el('a', { className: 'tindakan ' + warna, href: t.jenis === 'hapus' ? '#permintaan' : (t.jenis === 'menunggu' ? '#kurasi/' : '#acara/') + t.id }, el('span', {}, el('b', {}, judul), ket), el('b', { ariaHidden: 'true' }, '›'));
+        return el('a', { className: 'tindakan ' + warna, href: t.jenis === 'hapus' ? '#permintaan' : t.jenis === 'gagal' ? '#gagal' : (t.jenis === 'menunggu' ? '#kurasi/' : '#acara/') + t.id }, el('span', {}, el('b', {}, judul), ket), el('b', { ariaHidden: 'true' }, '›'));
       })],
       el('div', {}, el('h2', {}, 'Acara saya'), b ? (b.acara.length ? b.acara.map(a => el('a', { className: 'baris', href: '#acara/' + a.id }, el('i', { className: 'kotak' }),
         el('span', {}, el('b', {}, a.nama), (a.foto ? a.foto + ' foto' : 'Belum ada foto') + (a.segmen ? ' · ' + a.segmen + ' segmen' : '') + (a.terbit ? ' · galeri terbit' : '')), tanda(a.status)))
@@ -911,6 +912,23 @@ function layarPutus(m, r) {
   el('div', { className: 'kaki' }, el('a', { className: 'tombol', href: '#permintaan' }, 'Lihat permintaan lain'), el('a', { className: 'tombol garis', href: '#' }, 'Ke beranda')));
 }
 
+/* ----- layar 28: unggahan gagal, hanya catatan ----- */
+function layarGagal(daftar, galatMuat) {
+  const galat = el('div'), ini = nomor;
+  const beres = (t, ids) => jalankan(t, 'Menyimpan…', async () => {
+    for (let i = 0; i < ids.length; i += 200) await server('tandaiGagal', ids.slice(i, i + 200));
+    beranda = null; daftar.splice(0, Infinity, ...daftar.filter(g => !ids.includes(g.id)));   // daftar yang sama, supaya dua tanda beruntun tidak saling menimpa
+    if (ini === nomor) layarGagal(daftar);
+  }, galat);
+  const jam = ms => new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  tampilkan(kepala('Unggahan gagal disimpan', '#'), el('main', { className: 'isi' },
+    galatMuat ? [kartu(galatMuat), tautan('Coba lagi', buka)] : !daftar ? el('p', { className: 'kecil', role: 'status' }, 'Memuat…')
+      : !daftar.length ? el('p', { className: 'kecil', role: 'status' }, 'Tidak ada unggahan gagal yang belum ditandai.')
+        : [el('p', { className: 'kecil' }, 'Foto ini sampai di server tapi gagal masuk ke Drive. Fotonya tidak hilang, masih di antrean.'), el('p', {}, el('b', {}, daftar.length + ' foto')), galat,
+          el('div', {}, daftar.map(g => { const t = tautan('Tandai selesai', () => beres(t, [g.id])); return el('div', { className: 'baris' }, el('span', {}, el('b', {}, 'Foto · ' + jam(g.waktu)), g.acara + (g.segmen ? ' · ' + g.segmen : ''), el('br'), 'Penyebab: ' + g.sebab), t); }))]),
+  daftar && daftar.length > 1 && el('div', { className: 'kaki' }, (() => { const t = tombol('Tandai semua selesai', () => beres(t, daftar.map(g => g.id)), 'garis'); return t; })()));
+}
+
 /* ----- perpindahan layar ----- */
 // nomor: jawaban server yang terlambat tidak boleh menimpa layar yang sudah berganti.
 let nomor = 0;
@@ -938,6 +956,9 @@ async function buka() {
     if (id && permintaan) return tampil();
     layarPermintaan();
     try { const r = await server('daftarPermintaan'); if (masih()) { permintaan = r.permintaan; tampil(); } } catch (e) { gagal(e, layarPermintaan); }
+  } else if (layar === 'gagal') {
+    layarGagal();
+    try { const r = await server('daftarGagal'); if (masih()) layarGagal(r.gagal); } catch (e) { gagal(e, p => layarGagal(null, p)); }
   } else if (layar === 'kurator') {
     layarKurator();
     try { const r = await server('daftarKurator'); if (masih()) layarKurator(r.kurator); } catch (e) { gagal(e, p => layarKurator(null, p)); }
