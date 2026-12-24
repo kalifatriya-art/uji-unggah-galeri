@@ -15,8 +15,9 @@
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible, .tambah:focus-within { outline: 3px solid var(--tinta); outline-offset: 3px; }
   [hidden] { display: none !important; }
-  .layar { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 520px; margin: 0 auto; }
-  .kepala { padding: 20px 24px 12px; font-weight: 800; font-size: 18px; } .pulang { display: inline-flex; align-items: center; min-height: 44px; color: var(--aksen); font-weight: 700; font-size: 14px; } .kepala .pulang { display: flex; width: max-content; margin-top: -12px; text-decoration: none; }
+  .layar { display: flex; flex-direction: column; min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); max-width: 520px; margin: 0 auto; }
+  .atas .baris-atas { max-width: 520px; margin: 0 auto; padding: 0 12px; } .atas .baris-atas h1 { margin: 0 0 0 -6px; font-size: 18px; font-weight: 800; } .balik { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: inherit; }
+  .atas[inert] .balik, .atas[inert] .pemicu { visibility: hidden; } .pulang { display: inline-flex; align-items: center; min-height: 44px; color: var(--aksen); font-weight: 700; font-size: 14px; }
   .isi { padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
   .kaki { position: sticky; bottom: 0; margin-top: auto; padding: 16px 24px calc(28px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); }
   .tombol { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 16px; font-weight: 800; background: var(--aksen); color: #fff; }
@@ -60,8 +61,8 @@
 </head>
 <body>
 
+<header class="atas"><a class="balik" id="keBeranda" href="beranda.html" aria-label="Kembali ke beranda"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a><h1 id="judulHalaman">Pilih foto</h1></header>
 <main class="layar" id="pilih">
-  <div class="kepala"><a class="pulang" id="keBeranda" href="beranda.html">‹ Beranda</a>Pilih foto</div>
   <div class="isi">
     <div class="tujuan"><a class="pulang ganti" id="ganti" href="pilih.html">Ganti</a><small>Tujuan unggahan</small><b id="namaAcara"></b><div class="segmen" id="segmen" hidden></div></div>
     <div class="kartu abu" id="kabar" role="status" hidden></div>
@@ -77,7 +78,6 @@
 </main>
 
 <main class="layar" id="proses" hidden>
-  <div class="kepala">Mengirim foto</div>
   <div class="isi">
     <div><div class="judul" id="judulProses" role="status"></div><div class="redup" id="ketProses">Jangan tutup halaman sampai selesai.</div></div>
     <div id="daftar" style="display:flex;flex-direction:column;gap:20px"></div>
@@ -288,6 +288,66 @@ async function simpanMini(id, base64) {
 
 </script>
 <script>
+// Menampilkan foto dari folder terbit langsung dari Drive. Dipakai halaman galeri dan beranda.
+// Dua alamat, dan keduanya tidak didokumentasikan Google, jadi yang satu menjadi cadangan yang lain.
+const alamatGambar = (id, lebar) => ['https://lh3.googleusercontent.com/d/' + id + '=w' + lebar, 'https://drive.google.com/thumbnail?sz=w' + lebar + '&id=' + id];
+function pasangGambar(gambar, id, lebar, gagal) {
+  const pilih = alamatGambar(id, lebar); let i = 0;
+  gambar.onerror = () => { if (++i < pilih.length) gambar.src = pilih[i]; else gagal(); };
+  gambar.src = pilih[0];
+}
+// Kurator yang membuka galeri dari tab yang sama punya jalan kembali ke halaman terakhirnya.
+function alamatKurator() {
+  try { return sessionStorage.getItem('sesi') ? 'kurator.html' + (sessionStorage.getItem('asalGaleri') || '') : ''; } catch (e) { return ''; }
+}
+
+</script>
+<script>
+// Menu pengunjung yang turun dari atas (layar 17). Butuh gambar-drive.js (alamatKurator).
+// pasangMenu(kepala): menambah tombol menu dan panelnya ke elemen <header class="atas"> milik halaman.
+function pasangMenu(kepala) {
+  const gaya = document.createElement('style'), diGaleri = !!document.getElementById('penampil');
+  gaya.textContent = `
+  .atas { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .atas .baris-atas { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 60px; background: #fff; }
+  .pemicu { position: relative; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .pemicu span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); }
+  .pemicu .x { opacity: 0; transform: rotate(-90deg); } .menu-buka .pemicu .x { opacity: 1; transform: none; } .menu-buka .pemicu .garis3 { opacity: 0; transform: rotate(90deg); }
+  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(10,10,10,.38); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
+  .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; padding-bottom: 64px; overflow: hidden; pointer-events: none; }
+  .laci nav { max-height: calc(100vh - 60px); overflow: auto; background: #fff; border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
+  .menu-buka .laci nav { transform: none; visibility: visible; pointer-events: auto; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s; }
+  .laci div { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 6px 24px 24px; }
+  .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #E2E8F0; color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }
+  .laci a.kecil { justify-content: center; margin-top: 12px; border: 0; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .menu-buka .laci a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms + 140ms); }
+  @media (prefers-reduced-motion: reduce) { .pemicu span, .tirai, .laci nav, .menu-buka .laci nav, .laci a { transition: none; } }`;
+  document.head.append(gaya);
+
+  const garis = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const baris = document.createElement('div'), tombol = document.createElement('button'), tirai = document.createElement('button'), laci = document.createElement('div');
+  baris.className = 'baris-atas'; baris.append(...kepala.childNodes, tombol);
+  tombol.type = tirai.type = 'button'; tombol.className = 'pemicu'; tombol.setAttribute('aria-label', 'Menu'); tombol.setAttribute('aria-controls', 'menu');
+  tombol.innerHTML = `<span class="garis3">${garis('M4 7h16M4 12h16M4 17h16')}</span><span class="x">${garis('M6 6l12 12M18 6L6 18')}</span>`;
+  tirai.className = 'tirai'; tirai.tabIndex = -1; tirai.setAttribute('aria-label', 'Tutup menu');
+  laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
+  const kurator = alamatKurator();
+  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'beranda.html#galeri'], ['Galeri per acara', 'acara.html'], ['Foto saya', 'fotoku.html'],
+    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'beranda.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
+    const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
+    if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
+    laci.querySelector('div').append(a);
+  });
+  const atur = buka => { kepala.classList.toggle('menu-buka', buka); tombol.setAttribute('aria-expanded', String(buka)); };
+  tombol.onclick = () => atur(!kepala.classList.contains('menu-buka'));
+  tirai.onclick = () => atur(false);
+  laci.onclick = e => { if (e.target.closest('a')) atur(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && kepala.classList.contains('menu-buka')) { atur(false); tombol.focus(); } });
+  kepala.append(tirai, laci, baris); atur(false);
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 // ?k=KODE adalah isi QR dari menu kurator. Tanpa kode, pengunjung diminta memilih acaranya dulu.
 const KODE = new URLSearchParams(location.search).get('k'), BAGIAN = new URLSearchParams(location.search).get('s');   // s = pilihan dari pilih.html
@@ -302,7 +362,10 @@ let sudah = Number(ingat.baca(kunciJatah(ACARA))) || 0;
 
 let foto = [], berjalan = false, dibatalkan = false;
 const sisa = () => Math.max(0, BATAS - sudah);
-const tampil = id => { for (const x of ['pilih', 'proses', 'selesai']) $(x).hidden = x !== id; scrollTo(0, 0); };
+pasangMenu(document.querySelector('header'));
+const tampil = id => { for (const x of ['pilih', 'proses', 'selesai']) $(x).hidden = x !== id; $('judulHalaman').textContent = { pilih: 'Pilih foto', proses: 'Mengirim foto', selesai: 'Selesai' }[id]; scrollTo(0, 0); };
+// Selama mengirim, menu dan tombol kembali dikunci supaya pengiriman tidak terputus karena salah ketuk.
+const kunciKepala = ya => { document.querySelector('header').inert = ya; };
 
 // Jatahnya bisa berubah di halaman lain: foto dihapus lewat Foto saya.
 function bacaJatah() { const n = ingat.baca(kunciJatah(ACARA)); if (n !== null) sudah = Number(n) || 0; }
@@ -361,7 +424,7 @@ function kartu(warna, judul, isi, ulang, tambahan) {
 // Satu foto pada satu waktu. Kapasitas server dihitung dengan anggapan ini.
 async function mulai() {
   if (berjalan) return;
-  berjalan = true; dibatalkan = false; $('kartu').textContent = ''; tampil('proses');
+  berjalan = true; dibatalkan = false; kunciKepala(true); $('kartu').textContent = ''; tampil('proses');
   for (const f of foto) {
     if (dibatalkan) break;
     if (!['antre', 'gagal'].includes(f.state)) continue;
@@ -378,7 +441,7 @@ async function mulai() {
     if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis(kunciJatah(ACARA), sudah); }
     if (['KUOTA_HABIS', 'ACARA_DITUTUP', 'ACARA_TIDAK_ADA', 'SEGMEN_TIDAK_ADA'].includes(f.kode)) break;
   }
-  berjalan = false; akhiri();
+  berjalan = false; kunciKepala(false); akhiri();
 }
 
 function tulisRingkas() {
@@ -419,14 +482,15 @@ addEventListener('beforeunload', e => { if (berjalan) e.preventDefault(); });
 
 // Foto yang sudah dipilih hanya ada di halaman ini, jadi ditanya dulu sebelum pindah.
 function tahan(e) {
-  if (!foto.length) return;
-  e.preventDefault(); const ke = e.currentTarget.href, tetap = document.createElement('button'), ya = document.createElement('button');
+  const a = e.target.closest('a'); if (!a || !foto.some(f => ['antre', 'gagal'].includes(f.state))) return;
+  if ($('pilih').hidden) kembali();
+  e.preventDefault(); const ke = a.href, tetap = document.createElement('button'), ya = document.createElement('button');
   kabar('Tinggalkan ' + foto.length + ' foto ini?', 'Foto yang kamu pilih belum terkirim. Kalau pindah, fotonya perlu dipilih lagi.');
   ya.type = tetap.type = 'button'; ya.textContent = 'Ya, tinggalkan'; tetap.textContent = 'Tetap di sini';
   ya.onclick = () => { foto.forEach(f => URL.revokeObjectURL(f.url)); foto = []; $('kabar').hidden = true; gambarPilih(); location.href = ke; }; tetap.onclick = () => { $('kabar').hidden = true; };
   $('kabar').append(ya, tetap); scrollTo(0, 0); tetap.focus();
 }
-$('ganti').onclick = $('keBeranda').onclick = tahan;
+$('ganti').onclick = tahan; document.querySelector('header').addEventListener('click', tahan);
 
 function kabar(judul, isi, ulang) {
   const b = document.createElement('b'); b.textContent = judul; $('kabar').replaceChildren(b, isi); $('kabar').hidden = false;
