@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Galeri satu acara untuk umum (layar 11), penampil foto (layar 12), dan permintaan penghapusan (layar 20). Dibuka lewat galeri.html?k=KODE.
+<!-- Galeri untuk umum (layar 11), penampil foto (layar 12), dan permintaan penghapusan (layar 20).
+     galeri.html?k=KODE = satu acara. galeri.html = semua foto dari semua acara, tiap foto berlabel acaranya.
      Foto diambil langsung dari Drive, bukan lewat server, jadi pengunjung galeri tidak merebut jatah server.
      Teks dari server selalu dipasang sebagai teks, tidak pernah sebagai HTML. -->
 <html lang="id">
@@ -19,22 +20,23 @@
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; cursor: pointer; }
   :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
-  main { max-width: 1100px; margin: 0 auto; padding: 18px 24px 40px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 24px 40px; } #utama > .atas { margin: 0 -24px; } .atas .baris-atas { padding: 0 12px 0 24px; }
   small { font-size: 13px; color: var(--redup); } h1 { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-  .pulang { display: flex; align-items: center; gap: 4px; width: max-content; min-height: 44px; margin: -8px 0 4px -6px; color: var(--aksen); font-weight: 700; font-size: 14px; text-decoration: none; } #kontak:disabled { background: #F1F5F9; color: var(--redup); }
+  .pulang { display: flex; align-items: center; gap: 4px; width: max-content; min-height: 44px; margin-left: -6px; color: var(--aksen); font-weight: 700; font-size: 14px; text-decoration: none; } #kontak:disabled { background: #F1F5F9; color: var(--redup); }
   #ket { margin: 4px 0 14px; font-size: 14px; color: var(--redup); }
   .keping { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; } .keping button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 14px; font-weight: 600; } .keping [aria-pressed=true] { background: var(--aksen); color: #fff; }
   #kisi { display: flex; align-items: flex-start; gap: 8px; } #kisi > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   #kisi button { display: block; width: 100%; min-height: 110px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #C7D7F5; } #kisi button.jadi { min-height: 0; }
   #kisi img { display: block; width: 100%; height: auto; } #kisi button.rusak { display: flex; align-items: center; justify-content: center; padding: 12px; background: #E2E8F0; font-size: 13px; }
   .kartu { border-radius: 16px; padding: 14px 16px; background: #FEF3C7; color: #78350F; } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
-  #penampil { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--tinta); color: #fff; } #penampil :focus-visible { outline-color: #fff; }
+  #penampil { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--tinta); color: #fff; } #penampil :focus-visible { outline-color: #fff; }
   .bilah { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px; font-weight: 600; } .bilah button, .bilah a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 26px; text-decoration: none; }
   #bidang { position: relative; flex: 1; min-height: 0; touch-action: pan-y pinch-zoom; } #bidang img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } #bidang p { position: absolute; inset: 45% 24px auto; margin: 0; text-align: center; }
   .bawah { display: flex; justify-content: space-between; padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); } .bawah button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font-weight: 600; } .bawah button:disabled { opacity: .35; cursor: default; }
   .tautan { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--aksen); font-weight: 700; font-size: 14px; text-decoration: underline; } #minta { margin-top: 14px; }
+  #asalAcara { align-self: center; display: inline-flex; align-items: center; min-height: 44px; max-width: calc(100% - 24px); margin-top: 10px; padding: 6px 16px; border-radius: 22px; background: #fff; color: var(--tinta); font-size: 14px; font-weight: 700; text-align: center; text-decoration: none; overflow-wrap: anywhere; } #lagi { display: block; margin: 16px auto 0; }
   #mintaIni { align-self: center; min-height: 44px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); padding: 0 12px; border: 0; background: none; color: #fff; font-size: 14px; font-weight: 600; text-decoration: underline; }
-  #ajakan { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 8px 16px; border-radius: 16px; background: #DBE6FE; font-weight: 600; } .kartu.biru { background: var(--lembut); color: var(--tinta); }
+  #ajakan { position: sticky; top: 60px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 8px 16px; border-radius: 16px; background: #DBE6FE; font-weight: 600; } .kartu.biru { background: var(--lembut); color: var(--tinta); }
   #ajukan { display: flex; flex-direction: column; gap: 18px; max-width: 520px; min-height: 100vh; min-height: 100dvh; padding: 0 0 0; } #ajukan > div, #ajukan > fieldset { margin: 0 24px; } #ajukan p { margin: 0; }
   #ajukan .kepala { display: flex; align-items: center; gap: 4px; margin: 0; padding: 12px 24px 0 12px; } .kepala h1 { font-size: 18px; } .kepala button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
   .label, legend { display: block; margin-bottom: 6px; padding: 0; font-weight: 600; font-size: 14px; } fieldset { padding: 0; border: 0; min-width: 0; } fieldset label { display: flex; align-items: center; gap: 14px; min-height: 44px; } fieldset input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--aksen); }
@@ -47,13 +49,14 @@
 </head>
 <body>
 <main id="utama">
-  <a class="pulang" id="pulang" href="beranda.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Semua galeri</span></a>
+  <header class="atas"><a class="pulang" id="pulang" href="beranda.html#galeri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Semua galeri</span></a></header>
   <small>Galeri Kenangan · SMAN 4 Jember</small>
   <h1 id="nama">Galeri</h1>
   <p id="ket" role="status">Memuat…</p>
   <div id="segmen" class="keping" role="group" aria-label="Pilih bagian acara" hidden></div>
   <div id="ajakan" role="status" hidden><span>Ketuk foto yang ingin diajukan</span><button type="button" class="tautan" id="batalMinta">Batal</button></div>
   <div id="kisi"></div>
+  <button type="button" class="tautan" id="lagi" hidden>Tampilkan lebih banyak</button>
   <button type="button" class="tautan" id="minta" hidden>Ajukan penghapusan foto</button>
 </main>
 <main id="ajukan" hidden></main>
@@ -61,6 +64,7 @@
   <div class="bilah"><button type="button" id="tutup" aria-label="Tutup">×</button><span id="urutan" role="status"></span>
     <a id="unduh" aria-label="Unduh foto" target="_blank" rel="noopener"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a></div>
   <div id="bidang"></div>
+  <a id="asalAcara" hidden></a>
   <div class="bawah"><button type="button" id="mundur">‹ Sebelumnya</button><button type="button" id="maju">Berikutnya ›</button></div>
   <button type="button" id="mintaIni">Ajukan penghapusan foto ini</button>
 </div>
@@ -247,25 +251,78 @@ function alamatKurator() {
 
 </script>
 <script>
+// Menu pengunjung yang turun dari atas (layar 17). Butuh gambar-drive.js (alamatKurator).
+// pasangMenu(kepala): menambah tombol menu dan panelnya ke elemen <header class="atas"> milik halaman.
+function pasangMenu(kepala) {
+  const gaya = document.createElement('style'), diGaleri = /galeri\.html$/.test(location.pathname);
+  gaya.textContent = `
+  .atas { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .atas .baris-atas { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; min-height: 60px; background: #fff; }
+  .pemicu { position: relative; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .pemicu span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); }
+  .pemicu .x { opacity: 0; transform: rotate(-90deg); } .menu-buka .pemicu .x { opacity: 1; transform: none; } .menu-buka .pemicu .garis3 { opacity: 0; transform: rotate(90deg); }
+  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(10,10,10,.38); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
+  .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; padding-bottom: 64px; overflow: hidden; pointer-events: none; }
+  .laci nav { max-height: calc(100vh - 60px); overflow: auto; background: #fff; border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
+  .menu-buka .laci nav { transform: none; visibility: visible; pointer-events: auto; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s; }
+  .laci div { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 6px 24px 24px; }
+  .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #E2E8F0; color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }
+  .laci a.kecil { justify-content: center; margin-top: 12px; border: 0; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .menu-buka .laci a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms + 140ms); }
+  @media (prefers-reduced-motion: reduce) { .pemicu span, .tirai, .laci nav, .menu-buka .laci nav, .laci a { transition: none; } }`;
+  document.head.append(gaya);
+
+  const garis = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const baris = document.createElement('div'), tombol = document.createElement('button'), tirai = document.createElement('button'), laci = document.createElement('div');
+  baris.className = 'baris-atas'; baris.append(...kepala.childNodes, tombol);
+  tombol.type = tirai.type = 'button'; tombol.className = 'pemicu'; tombol.setAttribute('aria-label', 'Menu'); tombol.setAttribute('aria-controls', 'menu');
+  tombol.innerHTML = `<span class="garis3">${garis('M4 7h16M4 12h16M4 17h16')}</span><span class="x">${garis('M6 6l12 12M18 6L6 18')}</span>`;
+  tirai.className = 'tirai'; tirai.tabIndex = -1; tirai.setAttribute('aria-label', 'Tutup menu');
+  laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
+  const kurator = alamatKurator();
+  [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'galeri.html'], ['Galeri per acara', 'beranda.html#galeri'],
+    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'galeri.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
+    const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
+    if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
+    laci.querySelector('div').append(a);
+  });
+  const atur = buka => { kepala.classList.toggle('menu-buka', buka); tombol.setAttribute('aria-expanded', String(buka)); };
+  tombol.onclick = () => atur(!kepala.classList.contains('menu-buka'));
+  tirai.onclick = () => atur(false);
+  laci.onclick = e => { if (e.target.closest('a')) atur(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && kepala.classList.contains('menu-buka')) { atur(false); tombol.focus(); } });
+  kepala.append(tirai, laci, baris); atur(false);
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
-const $ = id => document.getElementById(id), kode = new URLSearchParams(location.search).get('k') || '';
+const $ = id => document.getElementById(id), tanya = new URLSearchParams(location.search), kode = tanya.get('k') || '', SEMUA = !tanya.has('k');
+if (SEMUA) { $('nama').textContent = 'Semua foto'; document.title = 'Semua foto · SMAN 4 Jember'; $('segmen').setAttribute('aria-label', 'Pilih tahun'); $('pulang').href = 'beranda.html'; $('pulang').lastElementChild.textContent = 'Beranda'; }
 if (alamatKurator()) { $('pulang').href = alamatKurator(); $('pulang').lastElementChild.textContent = 'Kembali ke kurator'; }
+pasangMenu(document.querySelector('header'));
 let galeri = null, pilihan = '', tampil = [], kolom = 0, asal = null, memilih = false;
 
 function pesan(teks, ulang) {
   const k = document.createElement('div'); k.className = 'kartu'; k.setAttribute('role', 'alert'); k.textContent = teks;
   if (ulang) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Coba lagi'; b.onclick = muat; k.append(b); }
-  $('ket').textContent = ''; $('minta').hidden = true; $('kisi').replaceChildren(k);
+  $('ket').textContent = ''; $('minta').hidden = $('lagi').hidden = true; $('kisi').replaceChildren(k);
 }
 const tanggal = t => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
 async function muat() {
-  if (!kode) return pesan('Tautan galeri ini tidak lengkap. Minta tautannya lagi ke panitia.');
+  if (!kode && !SEMUA) return pesan('Tautan galeri ini tidak lengkap. Minta tautannya lagi ke panitia.');
   $('ket').textContent = 'Memuat…'; $('kisi').replaceChildren();
   let r;
-  try { r = await panggil('isiGaleri', kode); } catch (e) { return pesan('Galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
+  try { r = SEMUA ? await panggil('semuaFoto') : await panggil('isiGaleri', kode); } catch (e) { return pesan('Galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
   if (!r.ok) return pesan({ BELUM_TERBIT: 'Galeri acara ini belum diterbitkan. Coba buka lagi nanti.', ACARA_TIDAK_ADA: 'Galeri ini tidak ditemukan. Periksa lagi tautannya.' }[r.kode] || 'Galeri belum bisa dibuka. Coba lagi sebentar.', !['BELUM_TERBIT', 'ACARA_TIDAK_ADA'].includes(r.kode));
-  galeri = r; $('nama').textContent = r.nama; document.title = r.nama + ' · SMAN 4 Jember';
+  if (SEMUA) {
+    // Tahun acara dipakai sebagai penyaring, menggantikan bagian acara.
+    r.foto = r.foto.map(([id, i]) => ({ id, segmen: r.acara[i].tanggal.slice(0, 4), acara: r.acara[i] }));
+    r.segmen = [...new Set(r.foto.map(f => f.segmen).filter(Boolean))].sort().reverse().map(t => ({ id: t, nama: t }));
+    if (!r.foto.length) return pesan('Belum ada galeri yang terbit. Coba buka lagi nanti.');
+  } else { $('nama').textContent = r.nama; document.title = r.nama + ' · SMAN 4 Jember'; }
+  galeri = r;
   const isi = r.segmen.filter(s => r.foto.some(f => f.segmen === s.id));
   $('segmen').hidden = isi.length < 2;
   $('segmen').replaceChildren(...[{ id: '', nama: 'Semua' }, ...isi].map(s => {
@@ -277,24 +334,34 @@ async function muat() {
 function gambarKisi() {
   tampil = galeri.foto.filter(f => !pilihan || f.segmen === pilihan);
   for (const b of $('segmen').children) b.setAttribute('aria-pressed', String(b.dataset.id === pilihan));
-  $('ket').textContent = [tampil.length + ' foto', tanggal(galeri.tanggal)].filter(Boolean).join(' · ');
-  kolom = jumlahKolom(); const wadah = Array.from({ length: kolom }, () => document.createElement('div'));
-  tampil.forEach((f, i) => {
-    const b = document.createElement('button'), g = document.createElement('img');
-    b.type = 'button'; b.setAttribute('aria-label', 'Buka foto ' + (i + 1)); b.onclick = () => { if (memilih) return location.replace('#ajukan-' + f.id); asal = i; location.hash = 'foto-' + (i + 1); };
+  $('ket').textContent = [tampil.length + ' foto', SEMUA ? new Set(tampil.map(f => f.acara)).size + ' acara' : tanggal(galeri.tanggal)].filter(Boolean).join(' · ');
+  kolom = jumlahKolom(); terisi = 0; $('kisi').replaceChildren(...Array.from({ length: kolom }, () => document.createElement('div')));
+  $('minta').hidden = !tampil.length; isiKisi(KLOTER);
+}
+// Foto dipasang bertahap, supaya ribuan foto tidak dibuat sekaligus di HP.
+const KLOTER = 60; let terisi = 0;
+function isiKisi(sampai) {
+  const wadah = $('kisi').children;
+  for (; terisi < Math.min(sampai, tampil.length); terisi++) {
+    const i = terisi, f = tampil[i], b = document.createElement('button'), g = document.createElement('img');
+    b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-label', 'Buka foto ' + (i + 1) + (f.acara ? ' dari ' + f.acara.nama : '')); b.onclick = () => { if (memilih) return location.replace('#ajukan-' + f.id); asal = i; location.hash = 'foto-' + (i + 1); };
     g.alt = ''; g.loading = 'lazy'; g.decoding = 'async'; g.onload = () => b.classList.add('jadi');
     pasangGambar(g, f.id, 480, () => { b.classList.add('rusak'); b.replaceChildren('Foto belum bisa dimuat'); });
     b.append(g); wadah[i % kolom].append(b);
-  });
-  $('minta').hidden = !tampil.length;
-  $('kisi').replaceChildren(...wadah);
+  }
+  $('lagi').hidden = terisi >= tampil.length; pantau.unobserve($('lagi')); pantau.observe($('lagi'));
 }
+const pantau = new IntersectionObserver(m => { if (m.some(x => x.isIntersecting)) isiKisi(terisi + KLOTER); }, { rootMargin: '1200px' });
+$('lagi').onclick = () => isiKisi(terisi + KLOTER);
 const jumlahKolom = () => innerWidth < 640 ? 2 : innerWidth < 960 ? 3 : 4;
 addEventListener('resize', () => { if (galeri && jumlahKolom() !== kolom) gambarKisi(); });
 
 /* ----- penampil. Memakai hash, jadi tombol kembali di HP menutup foto, bukan meninggalkan galeri. ----- */
 let ini = -1;
 function bacaHash() {
+  // Dari halaman utama: tautannya memakai ID foto, karena urutannya bisa berubah.
+  const l = galeri && /^#lihat-([\w-]+)$/.exec(location.hash);
+  if (l) { const n = tampil.findIndex(f => f.id === l[1]); return location.replace(n < 0 ? '#' : '#foto-' + (n + 1)); }
   const a = galeri && /^#ajukan(?:-([\w-]+))?$/.exec(location.hash), diminta = a && a[1] && galeri.foto.find(f => f.id === a[1]);
   memilih = !!a && !diminta && galeri.foto.length > 0; $('ajakan').hidden = !memilih; $('utama').hidden = !!diminta; $('ajukan').hidden = !diminta;
   if (memilih) scrollTo(0, 0);
@@ -302,10 +369,12 @@ function bacaHash() {
   const m = /^#foto-(\d+)$/.exec(location.hash), i = m && galeri ? m[1] - 1 : -1;
   if (!tampil[i]) {
     if (ini < 0) return;
-    const b = [...$('kisi').querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Buka foto ' + (ini + 1));
+    const b = $('kisi').querySelector('[data-i="' + ini + '"]');
     ini = -1; $('penampil').hidden = true; $('utama').inert = false; document.body.classList.remove('terkunci'); $('bidang').replaceChildren(); if (b) b.focus(); return;
   }
-  const baru = ini < 0; ini = i;
+  const baru = ini < 0; ini = i; if (i >= terisi) isiKisi(i + KLOTER);
+  const dari = tampil[i].acara; $('asalAcara').hidden = !dari;
+  if (dari) { $('asalAcara').href = 'galeri.html?k=' + encodeURIComponent(dari.kode); $('asalAcara').textContent = [dari.nama, tanggal(dari.tanggal)].filter(Boolean).join(' · ') + ' ›'; }
   $('penampil').hidden = false; $('utama').inert = true; document.body.classList.add('terkunci');
   $('urutan').textContent = (i + 1) + ' / ' + tampil.length; $('mundur').disabled = !i; $('maju').disabled = i === tampil.length - 1;
   $('unduh').href = 'https://drive.google.com/uc?export=download&id=' + tampil[i].id;
@@ -344,7 +413,7 @@ function layarAjukan(f) {
     const pilih = alasan.querySelector('input:checked');
     if (!pilih) return lapor('Pilih alasannya dulu.');
     kunci(true); kirim.disabled = true; kirim.textContent = 'Mengirim…'; galat.replaceChildren();
-    const isi = { id: idMinta[f.id] = idMinta[f.id] || uuidV4(), kode, foto: f.id, alasan: pilih.value, kontak: kontak.value.trim() };
+    const isi = { id: idMinta[f.id] = idMinta[f.id] || uuidV4(), kode: f.acara ? f.acara.kode : kode, foto: f.id, alasan: pilih.value, kontak: kontak.value.trim() };
     let r = null;
     // Gangguan sesaat diulang sendiri dengan ID yang sama. Sinyal putus diserahkan ke pengunjung.
     for (let i = 0; i < 3; i++) {
@@ -361,7 +430,7 @@ function layarAjukan(f) {
     else if ($('ajukan').hidden) bacaHash();   // pengunjung sudah pindah. Formulir foto lain yang sedang diisi tidak disentuh.
   } });
   $('ajukan').replaceChildren(kepalaAjukan(),
-    buat('div', {}, buat('span', { className: 'label', textContent: 'Foto yang dimaksud' }), buat('div', { className: 'dimaksud' }, foto, buat('div', {}, buat('div', { textContent: 'Dipilih dari galeri' }), buat('button', { type: 'button', className: 'tautan', textContent: 'Ganti foto', onclick: () => location.replace('#ajukan') })))),
+    buat('div', {}, buat('span', { className: 'label', textContent: 'Foto yang dimaksud' }), buat('div', { className: 'dimaksud' }, foto, buat('div', {}, buat('div', { textContent: f.acara ? 'Dari acara ' + f.acara.nama : 'Dipilih dari galeri' }), buat('button', { type: 'button', className: 'tautan', textContent: 'Ganti foto', onclick: () => location.replace('#ajukan') })))),
     alasan, buat('div', {}, buat('label', { className: 'label', htmlFor: 'kontak', textContent: 'Kontak (opsional)' }), kontak),
     buat('div', {}, buat('p', { className: 'kecil', textContent: 'Foto disembunyikan sementara selama diperiksa kurator. Kontak dipakai hanya untuk memberi kabar.' })), galat, buat('div', { className: 'kaki' }, kirim));
   scrollTo(0, 0);
