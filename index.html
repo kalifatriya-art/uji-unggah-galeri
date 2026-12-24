@@ -69,7 +69,7 @@
     <div class="kisi" id="kisi" hidden></div>
     <div class="tambah" id="tambah"><b>+ Tambah foto</b><span class="redup">Pilih dari galeri atau ambil foto baru</span>
       <input type="file" id="berkas" accept="image/*" multiple aria-label="Tambah foto"></div>
-    <div class="kartu biru" id="jatahHabis" hidden><b>Jatah foto habis</b>Perangkat ini sudah mengirim 10 foto.</div>
+    <div class="kartu biru" id="jatahHabis" hidden><b>Jatah foto habis</b><span id="teksJatah"></span></div>
     <div class="redup" id="catatan" role="status">Foto dikecilkan otomatis agar cepat terkirim.</div>
   </div>
   <div class="kaki"><button class="tombol" id="kirim" disabled>Kirim foto</button></div>
@@ -241,7 +241,8 @@ async function kirimSatu(item) {
         const s = await panggil('cekStatus', item.uploadId);
         if (s.kode === 'TERSIMPAN') return tandai(item, 'terkirim');
         if (s.kode === 'SEDANG_DIPROSES' && menunggu++ < MAKS_TUNGGU) { await tunggu(3000); continue; }
-        if (s.kode === 'ID_TIDAK_VALID') return tandai(item, 'ditolak', s.kode);
+        // DIBATALKAN: sudah dihapus pengirimnya lewat Foto saya.
+        if (s.kode === 'ID_TIDAK_VALID' || s.kode === 'DIBATALKAN') return tandai(item, 'ditolak', s.kode);
         // BELUM_ADA atau GAGAL: aman mengirim ulang dengan ID yang sama.
       }
       pernahKirim = true;
@@ -267,6 +268,7 @@ const ingat = { baca(k) { try { return localStorage.getItem(k); } catch (e) { re
                 tulis(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
                 hapus(k) { try { localStorage.removeItem(k); } catch (e) { /* diblokir */ } } };
 const KUNCI_PERANGKAT = 'uji-perangkat';
+const kunciJatah = acaraId => 'uji-sudah-' + acaraId;   // berapa foto yang sudah terkirim ke acara itu
 
 const bacaMini = id => (ingat.baca('mini-' + id) || '').split('|')[1] || '';
 const hapusMini = id => ingat.hapus('mini-' + id);
@@ -294,17 +296,22 @@ const $ = id => document.getElementById(id);
 const jenis = /iPhone|iPad/.test(navigator.userAgent) ? 'ip-' : /Android/.test(navigator.userAgent) ? 'an-' : 'pc-';
 const perangkat = ingat.baca(KUNCI_PERANGKAT) || jenis + uuidV4();
 ingat.tulis(KUNCI_PERANGKAT, perangkat);
-let sudah = Number(ingat.baca('uji-sudah-' + ACARA)) || 0;
+let sudah = Number(ingat.baca(kunciJatah(ACARA))) || 0;
 
 let foto = [], berjalan = false, dibatalkan = false;
 const sisa = () => Math.max(0, BATAS - sudah);
 const tampil = id => { for (const x of ['pilih', 'proses', 'selesai']) $(x).hidden = x !== id; scrollTo(0, 0); };
 
+// Jatahnya bisa berubah di halaman lain: foto dihapus lewat Foto saya.
+function bacaJatah() { const n = ingat.baca(kunciJatah(ACARA)); if (n !== null) sudah = Number(n) || 0; }
+
 function gambarPilih() {
+  bacaJatah();
   const n = sudah + foto.length;
   $('jumlah').textContent = n + ' dari ' + BATAS + ' foto';
-  $('sisa').textContent = 'Sisa ' + (BATAS - n);
+  $('sisa').textContent = 'Sisa ' + Math.max(0, BATAS - n);
   $('isiJatah').style.width = n / BATAS * 100 + '%';
+  $('teksJatah').textContent = 'Perangkat ini sudah mengirim ' + BATAS + ' foto.';
   $('tambah').hidden = n >= BATAS || !ACARA; $('jatahHabis').hidden = sudah < BATAS;
   $('kirim').disabled = !foto.length || !SEGMEN;
   $('kirim').textContent = foto.length && !SEGMEN ? 'Pilih bagian acara dulu' : foto.length ? 'Kirim ' + foto.length + ' foto' : 'Kirim foto';
@@ -363,33 +370,36 @@ async function mulai() {
     f.state = f.item.state; f.kode = f.item.kode;
     if (['ditolak', 'duplikat'].includes(f.state)) hapusMini(f.item.uploadId);
     f.ket = { terkirim: 'Terkirim · ' + Math.round((Date.now() - t) / 1000) + ' dtk', duplikat: 'Sudah pernah terkirim', gagal: 'Belum terkirim', ditolak: 'Ditolak' }[f.state];
-    if (f.state === 'terkirim') { sudah++; ingat.tulis('uji-sudah-' + ACARA, sudah); f.item.dataBase64 = ''; }
-    if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis('uji-sudah-' + ACARA, sudah); }
+    if (f.state === 'terkirim') { sudah++; ingat.tulis(kunciJatah(ACARA), sudah); f.item.dataBase64 = ''; }
+    if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis(kunciJatah(ACARA), sudah); }
     if (['KUOTA_HABIS', 'ACARA_DITUTUP', 'ACARA_TIDAK_ADA', 'SEGMEN_TIDAK_ADA'].includes(f.kode)) break;
   }
   berjalan = false; akhiri();
+}
+
+function tulisRingkas() {
+  const n = foto.filter(f => f.state === 'terkirim').length, dobel = foto.filter(f => f.state === 'duplikat').length;
+  $('ringkas').textContent = n + ' foto terkirim. ' + (dobel ? dobel + ' foto sudah pernah terkirim sebelumnya. ' : '') +
+    'Sisa jatah perangkat ini ' + sisa() + ' foto. Foto akan tampil di galeri setelah dikurasi.';
 }
 
 function akhiri() {
   const nomor = s => foto.map((f, i) => (s(f) ? i + 1 : 0)).filter(Boolean).join(', ');
   const kode = k => f => f.kode === k, gagal = nomor(f => f.state === 'gagal');
   const buruk = nomor(f => /^(FILE|DATA|ID)_/.test(f.kode || ''));
-  const n = foto.filter(f => f.state === 'terkirim').length, dobel = foto.filter(f => f.state === 'duplikat').length;
-  if (foto.length === n + dobel) {
-    $('ringkas').textContent = n + ' foto terkirim. ' + (dobel ? dobel + ' foto sudah pernah terkirim sebelumnya. ' : '') +
-      'Sisa jatah perangkat ini ' + sisa() + ' foto. Foto akan tampil di galeri setelah dikurasi.';
-    return tampil('selesai');
-  }
+  if (foto.every(f => ['terkirim', 'duplikat'].includes(f.state))) { tulisRingkas(); return tampil('selesai'); }
   gambarProses();
   if (gagal) kartu('kuning', 'Sinyal terputus', 'Foto ' + gagal + ' belum terkirim. Foto lain aman. Kamu bisa mencoba lagi kapan saja.', true);
   if (buruk) kartu('merah', 'File tidak bisa dikirim', 'Foto ' + buruk + ' terlalu besar atau bukan foto. Pilih foto berformat JPG, PNG, atau HEIC.');
-  if (nomor(kode('KUOTA_HABIS'))) kartu('biru', 'Jatah foto habis', 'Perangkat ini sudah mengirim 10 foto.');
+  if (nomor(kode('KUOTA_HABIS'))) kartu('biru', 'Jatah foto habis', 'Perangkat ini sudah mengirim ' + BATAS + ' foto.');
+  if (nomor(kode('DIBATALKAN'))) kartu('abu', 'Foto sudah kamu hapus', 'Foto ' + nomor(kode('DIBATALKAN')) + ' sudah dihapus lewat Foto saya, jadi tidak dikirim lagi. Pilih ulang fotonya kalau tetap ingin mengirimnya.');
   if (nomor(kode('SEGMEN_TIDAK_ADA'))) kartu('abu', 'Bagian acara ini sudah tidak dibuka', 'Muat ulang halaman, lalu pilih bagian yang lain.');
   if (nomor(f => /^ACARA_/.test(f.kode || ''))) kartu('abu', 'Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.');
 }
 
 // Yang belum terkirim tetap dipegang, lengkap dengan ID-nya. Yang sudah beres dilepas.
 function kembali() {
+  bacaJatah();
   foto = foto.filter(f => { const simpan = ['antre', 'gagal'].includes(f.state); if (!simpan) URL.revokeObjectURL(f.url); return simpan; });
   if (!sisa()) foto = [];
   gambarPilih(); tampil('pilih');
@@ -397,6 +407,8 @@ function kembali() {
 $('kirim').onclick = mulai;
 $('lagi').onclick = kembali;
 $('batal').onclick = () => { if (berjalan) { dibatalkan = true; gambarProses(); } else kembali(); };
+// Kembali dari Foto saya lewat tombol HP: halaman ini tidak dimuat ulang, jadi jatahnya dibaca lagi.
+addEventListener('pageshow', e => { if (e.persisted && !berjalan) { bacaJatah(); if ($('selesai').hidden) gambarPilih(); else tulisRingkas(); } });
 addEventListener('beforeunload', e => { if (berjalan) e.preventDefault(); });
 
 function kabar(judul, isi, ulang) {
@@ -411,7 +423,7 @@ async function muatAcara() {
   if (!a.dibuka) return kabar('Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.');
   ACARA = a.id; BATAS = a.batas; SEGMEN = a.segmen.length ? (a.segmen.length === 1 ? a.segmen[0].id : '') : 'semua';
   if (a.segmen.some(s => s.id === BAGIAN)) SEGMEN = BAGIAN;
-  sudah = Number(ingat.baca('uji-sudah-' + ACARA)) || 0;
+  sudah = Number(ingat.baca(kunciJatah(ACARA))) || 0;
   $('segmen').hidden = a.segmen.length < 2;
   $('segmen').replaceChildren(...a.segmen.map(s => { const t = document.createElement('button'); t.type = 'button'; t.textContent = s.nama; t.setAttribute('aria-pressed', String(s.id === SEGMEN));
     t.onclick = () => { SEGMEN = s.id; for (const x of $('segmen').children) x.setAttribute('aria-pressed', x === t); gambarPilih(); }; return t; }));
