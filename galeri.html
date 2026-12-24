@@ -223,6 +223,7 @@ async function kirimSatu(item) {
       }
       pernahKirim = true;
       const r = await panggil('simpanFoto', muatan(item));
+      if (r.acaraLain) item.acaraLain = r.acaraLain;   // foto yang sama sudah dikirim HP ini ke acara itu
       if (r.ok) return tandai(item, r.kode === 'DUPLIKAT' ? 'duplikat' : 'terkirim', r.kode);
       if (r.bolehUlang === false) return tandai(item, 'ditolak', r.kode); // KUOTA_HABIS, ACARA_DITUTUP, dst.
     } catch (e) {
