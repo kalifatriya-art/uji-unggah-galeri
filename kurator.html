@@ -427,10 +427,12 @@ function gambarQr(teks) {
 // Tombol dikunci selama menunggu, jadi ketukan kedua tidak mengirim apa pun.
 async function jalankan(t, teks, kerja, wadahGalat) {
   if (t.disabled) return;
+  // Isian ikut dikunci, supaya yang tersimpan pasti sama dengan yang tampil di layar.
+  const isian = [...document.querySelectorAll('#aplikasi main input, #aplikasi main .keping button')].filter(x => !x.disabled && x !== t); isian.forEach(x => { x.disabled = true; });
   const asli = t.textContent; t.disabled = true; t.textContent = teks; if (wadahGalat) wadahGalat.replaceChildren();
   try { await kerja(); }
   catch (e) { if (!e.diam) { if (!wadahGalat) throw e; wadahGalat.replaceChildren(kartu(e.pesan || 'Terjadi kesalahan.')); wadahGalat.scrollIntoView({ block: 'nearest' }); } }
-  finally { t.disabled = false; t.textContent = asli; }
+  finally { t.disabled = false; t.textContent = asli; isian.forEach(x => { x.disabled = false; }); }
 }
 
 /* ----- sesi dan server ----- */
@@ -852,7 +854,7 @@ function layarTerbit(a, kabar) {
     beranda = null; if (K && K.id === a.id) K.kapan = 0;
     if (ini === nomor) layarTerbit(r.acara, terbit ? 'Galeri sudah diperbarui.' : 'Galeri sudah terbit. Bagikan linknya.');
   }, galat));
-  const tarik = tautan('Tarik galeri dari publik', () => yakinkan('Tarik galeri ini?', 'Semua foto langsung tidak bisa dibuka lagi oleh siapa pun yang punya link. Pilihan fotomu tidak berubah, dan galeri bisa diterbitkan lagi. Foto yang sudah diunduh orang tidak bisa ditarik.', 'Ya, tarik galeri',
+  const tarik = tautan('Tarik galeri dari publik', () => yakinkan('Tarik galeri ini?', 'Semua foto langsung tidak bisa dibuka lagi oleh siapa pun, dan galeri ini hilang dari beranda galeri. Pilihan fotomu tidak berubah, dan galeri bisa diterbitkan lagi. Foto yang sudah diunduh orang tidak bisa ditarik.', 'Ya, tarik galeri',
     () => jalankan(tarik, 'Menarik…', async () => { const r = await server('tarikGaleri', a.id); beranda = null; if (K && K.id === a.id) K.kapan = 0; if (ini === nomor) layarTerbit(r.acara, 'Galeri sudah ditarik. Tidak ada foto yang terbuka untuk umum.'); }, galat)), 'tengah bahaya');
   kirim.disabled = !terpilih;
   tampilkan(kepala(terbit ? 'Galeri terbit' : 'Terbitkan galeri', '#acara/' + a.id, terbit ? el('span', { className: 'tanda Aktif' }, 'Terbit') : null),
@@ -862,9 +864,9 @@ function layarTerbit(a, kabar) {
       a.segmen.filter(s => s.aktif && !s.terpilih).map(s => cek(false, 'Segmen ' + s.nama + ' belum punya foto terpilih')),
       a.sembunyi > 0 && el('div', { className: 'cek' }, el('i', { ariaHidden: 'true' }, '!'), el('span', {}, a.sembunyi + ' foto disembunyikan karena ada permintaan penghapusan. ', el('a', { href: '#permintaan' }, 'Buka permintaan'))),
       a.menunggu > 0 && cek(false, a.menunggu + ' foto belum dikurasi. Foto ini tidak ikut terbit.'),
-      el('div', {}, el('h2', {}, 'Siapa yang bisa melihat?'), el('p', {}, 'Siapa saja yang punya link, tanpa perlu masuk. Foto juga bisa diunduh.')),
+      el('div', {}, el('h2', {}, 'Siapa yang bisa melihat?'), el('p', {}, 'Siapa saja, tanpa perlu masuk. Galeri ini juga tampil di beranda galeri. Foto bisa diunduh.')),
       terbit && el('div', { className: 'kartu biru' }, el('b', {}, alamat), el('div', {}, salin))),
-    el('div', { className: 'kaki' }, terbit && el('a', { className: 'tombol', href: alamat, target: '_blank', rel: 'noopener' }, 'Lihat galeri'), kirim, terbit && tarik,
+    el('div', { className: 'kaki' }, terbit && el('a', { className: 'tombol', href: alamat, onclick: () => sessionStorage.setItem('asalGaleri', location.hash) }, 'Lihat galeri'), kirim, terbit && tarik,
       el('a', { className: 'tautan tengah', href: '#kurasi/' + a.id }, 'Kembali ke kurasi')));
   if (terbit) kirim.classList.add('garis');
 }
