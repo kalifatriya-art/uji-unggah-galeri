@@ -9,28 +9,39 @@
 <title>Masuk acara · SMAN 4 Jember</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --aksen: #1D4ED8; --tinta: #0B1F4D; --redup: #475569; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
-  [hidden] { display: none !important; }
-  button { font: inherit; color: inherit; cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
-  .atas .baris-atas { max-width: 520px; margin: 0 auto; padding: 0 12px; } .atas .baris-atas h1 { margin: 0 0 0 -6px; font-size: 18px; font-weight: 800; } .balik { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: inherit; }
-  main { max-width: 520px; margin: 0 auto; padding: 4px 24px 32px; } form { display: flex; flex-direction: column; gap: 14px; } p { margin: 0; color: var(--redup); }
+/* Tema bersama semua halaman: warna, kepala halaman, logo, dan hiasan ombak. Warna cukup diganti di sini.
+   Aturan logo: hitam di latar putih, putih di latar berwarna. Gambarnya di halaman/gambar/ (dibuat skrip/siapkan-gambar.py). */
+:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --halus: cubic-bezier(.22,1,.36,1); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+.atas .baris-atas { max-width: 1100px; margin: 0 auto; padding: 0 12px; }
+.balik { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: inherit; }
+.logo { flex: none; display: flex; align-items: center; min-height: 44px; } .logo img { display: block; width: auto; height: 42px; max-width: 44vw; object-fit: contain; object-position: left; } .balik + .logo { margin-left: -8px; }
+/* Halaman yang isinya sedikit ditutup tumpukan ombak. Letaknya sesudah isi, jadi tidak pernah menutupi tulisan. */
+.berombak { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; } .berombak > main { flex: 1 0 auto; width: 100%; }
+.ombak { flex: none; height: 37.6vw; margin-top: 24px; background: url(gambar/ombak-hp.webp) center bottom / 100% auto no-repeat; pointer-events: none; }
+@media (min-width: 700px) { .ombak { height: 22.4vw; background-image: url(gambar/ombak-lebar.webp); } }
+
+  h1 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; }
+  main { display: flex; flex-direction: column; gap: 18px; max-width: 520px; margin: 0 auto; padding: 16px 24px 0; } form { display: flex; flex-direction: column; gap: 14px; } p { margin: 0; color: var(--redup); }
   label { font-size: 14px; font-weight: 600; }
-  input { width: 100%; min-height: 60px; margin-top: 6px; padding: 0 16px; border: 2px solid #CBD5E1; border-radius: 16px; background: #fff; color: inherit; font: inherit; font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; } input::placeholder { color: #64748B; font-weight: 400; } input:disabled { background: #F1F5F9; }
+  input { width: 100%; min-height: 60px; margin-top: 6px; padding: 0 16px; border: 2px solid var(--putus); border-radius: 16px; background: #fff; color: inherit; font: inherit; font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; } input::placeholder { color: #5D6F7A; font-weight: 400; } input:disabled { background: var(--kabut); }
   .tombol { min-height: 52px; border: 0; border-radius: 16px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 16px; } .tombol:disabled { opacity: .55; cursor: default; }
   .kartu { border-radius: 16px; padding: 14px 16px; background: #FEF3C7; color: #78350F; overflow-wrap: anywhere; } .kartu b { display: block; } .kartu a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; }
 </style>
 </head>
-<body>
-<header class="atas"><a class="balik" href="pilih.html" aria-label="Kembali ke pilih acara"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a><h1>Masuk acara</h1></header>
-<main><form id="form" novalidate>
+<body class="berombak">
+<header class="atas"><a class="balik" href="pilih.html" aria-label="Kembali ke pilih acara"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a><a class="logo" href="beranda.html"><img src="gambar/logo-hitam.png" width="158" height="42" alt="FOUR Jurnalist SMAN 4 Jember, ke beranda"></a></header>
+<main><h1>Masuk acara</h1><form id="form" novalidate>
   <div><label for="kode">Kode acara</label><input id="kode" placeholder="Contoh: KENANGAN26" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="300"></div>
   <p>Kode ada di kartu QR atau papan acara. Tanpa nama dan tanpa akun.</p>
   <div id="kabar" role="alert"></div>
   <button class="tombol" id="lanjut">Lanjut</button>
 </form></main>
+<div class="ombak" aria-hidden="true"></div>
 
 <script>
 /**
@@ -224,7 +235,7 @@ function alamatKurator() {
 
 </script>
 <script>
-// Menu pengunjung yang turun dari atas (layar 17). Butuh gambar-drive.js (alamatKurator).
+// Menu pengunjung: panel yang turun dari atas (layar 17) dan bar di bawah. Butuh tema.css dan gambar-drive.js (alamatKurator).
 // pasangMenu(kepala): menambah tombol menu dan panelnya ke elemen <header class="atas"> milik halaman.
 function pasangMenu(kepala) {
   const gaya = document.createElement('style'), diGaleri = !!document.getElementById('penampil');
@@ -235,14 +246,15 @@ function pasangMenu(kepala) {
   .pemicu span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); }
   .pemicu .x { opacity: 0; transform: rotate(-90deg); } .menu-buka .pemicu .x { opacity: 1; transform: none; } .menu-buka .pemicu .garis3 { opacity: 0; transform: rotate(90deg); }
   .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(10,10,10,.38); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
-  .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; padding-bottom: 64px; overflow: hidden; pointer-events: none; }
-  .laci nav { max-height: calc(100vh - 60px); overflow: auto; background: #fff; border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
+  .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; max-height: 0; overflow: hidden; pointer-events: none; transition: max-height 0s linear .55s; }   /* tertutup = tanpa tinggi, supaya tidak memanjangkan halaman pendek */
+  .menu-buka .laci { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); transition: none; }
+  .laci nav { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); margin-bottom: 64px; overflow: auto; background: #fff; color: var(--tinta); border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
   .menu-buka .laci nav { transform: none; visibility: visible; pointer-events: auto; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s; }
   .laci div { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 6px 24px 24px; }
-  .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #E2E8F0; color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }
+  .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid var(--garis); color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }
   .laci a.kecil { justify-content: center; margin-top: 12px; border: 0; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
   .menu-buka .laci a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms + 140ms); }
-  @media (prefers-reduced-motion: reduce) { .pemicu span, .tirai, .laci nav, .menu-buka .laci nav, .laci a { transition: none; } }`;
+  @media (prefers-reduced-motion: reduce) { .pemicu span, .tirai, .laci, .laci nav, .menu-buka .laci nav, .laci a { transition: none; } }`;
   document.head.append(gaya);
 
   const garis = d => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -267,11 +279,33 @@ function pasangMenu(kepala) {
   kepala.append(tirai, laci, baris); atur(false);
 }
 
+// Bar melayang di bawah: hanya empat tujuan yang paling sering dipakai. Daftar lengkapnya tetap di menu atas.
+// aktif = tujuan halaman ini. wadah = tempat barnya, supaya ikut hilang bersama isi halaman saat foto dibuka.
+function pasangBar(aktif, wadah) {
+  const gaya = document.createElement('style'), bar = document.createElement('nav');
+  gaya.textContent = `
+  html { scroll-padding-bottom: 96px; }
+  .bar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; display: flex; gap: 2px; max-width: 460px; margin: 0 auto; padding: 6px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0,48,73,.08), 0 12px 32px rgba(0,30,46,.24); }
+  .bar a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 999px; color: var(--redup); font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; text-decoration: none; transition: background-color .2s ease, color .2s ease; }
+  .bar a[aria-current] { background: var(--aksen); color: #fff; } @media (hover: hover) { .bar a:not([aria-current]):hover { background: var(--lembut); color: var(--aksen); } }
+  @media (max-height: 420px) { .bar { display: none; } }   /* papan ketik terbuka atau HP diputar: isinya lebih penting */
+  @media (prefers-reduced-motion: reduce) { .bar a { transition: none; } }`;
+  document.head.append(gaya); bar.className = 'bar'; bar.setAttribute('aria-label', 'Menu cepat');
+  for (const [teks, ke, d] of [['Beranda', 'beranda.html#atas', 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z'], ['Acara', 'acara.html', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 11h16M8 3v5M16 3v5'],
+    ['Unggah', 'pilih.html', 'M12 16V5M7 10l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'], ['Foto saya', 'fotoku.html', 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 17l5-5 4 4 2-2 5 5M15 9h.01']]) {
+    const a = document.createElement('a'), t = document.createElement('span'); a.href = ke; t.textContent = teks;
+    a.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`; a.append(t);
+    if (teks === aktif) a.setAttribute('aria-current', 'page');
+    bar.append(a);
+  }
+  (wadah || document.body).append(bar);
+}
+
 </script>
 <script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 const $ = id => document.getElementById(id);
-pasangMenu(document.querySelector('header'));
+pasangMenu(document.querySelector('header')); pasangBar('Unggah');
 
 // Yang ditempel bisa berupa seluruh tautan dari QR. Sisanya dirapikan sama seperti _rapikanKode_ di server.
 function rapikan(t) {
