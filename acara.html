@@ -12,13 +12,17 @@
 <style>
 /* Tema bersama semua halaman: warna, kepala halaman, logo, dan hiasan ombak. Warna cukup diganti di sini.
    Aturan logo: hitam di latar putih, putih di latar berwarna. Gambarnya di halaman/gambar/ (dibuat skrip/siapkan-gambar.py). */
-:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --halus: cubic-bezier(.22,1,.36,1); }
+:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --sedang: #2E6A94; --halus: cubic-bezier(.22,1,.36,1); }
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
-.atas .baris-atas { max-width: 1100px; margin: 0 auto; padding: 0 12px; }
+/* Kepala halaman: logo dan menu selalu di pojok layar, selebar apa pun layarnya. Isi halamannya tetap di tengah.
+   Letaknya sama sebelum dan sesudah menu.js membungkusnya dengan .baris-atas, jadi isi halaman tidak melompat saat sinyal lambat. */
+.atas { box-sizing: content-box; display: flex; align-items: center; gap: 10px; min-height: 60px; } .atas > .baris-atas { flex: 1; min-width: 0; padding: 0 12px; }
+.atas > .balik:first-child { margin-left: 12px; } .atas > .logo:first-child { margin-left: 24px; } .baris-atas > .logo:first-child { margin-left: 12px; }
+@media (min-width: 1000px) { .atas > .baris-atas { padding: 0 18px; } .atas > .balik:first-child { margin-left: 18px; } .atas > .logo:first-child { margin-left: 28px; } .baris-atas > .logo:first-child { margin-left: 10px; } }
 .balik { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: inherit; }
 .logo { flex: none; display: flex; align-items: center; min-height: 44px; } .logo img { display: block; width: auto; height: 42px; max-width: 44vw; object-fit: contain; object-position: left; } .balik + .logo { margin-left: -8px; }
 /* Halaman yang isinya sedikit ditutup tumpukan ombak. Letaknya sesudah isi, jadi tidak pernah menutupi tulisan. */
@@ -32,7 +36,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; padding-top: 4px; }
   #daftar a { display: flex; align-items: center; gap: 14px; min-width: 0; color: var(--tinta); text-decoration: none; } #daftar span { min-width: 0; font-size: 14px; color: var(--redup); overflow-wrap: anywhere; } #daftar b { display: block; font-size: 17px; font-weight: 800; color: var(--tinta); }
   .sampul { flex: none; width: 84px; height: 84px; border-radius: 14px; overflow: hidden; background: var(--petak); } .sampul img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .kartu { border-radius: 16px; padding: 14px 16px; background: #FEF3C7; color: #78350F; } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+  .kartu { border-radius: 16px; padding: 14px 16px; background: var(--lembut); color: var(--aksen); } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
 </style>
 </head>
 <body class="berombak">
@@ -248,10 +252,10 @@ function pasangMenu(kepala) {
   .pemicu { position: relative; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
   .pemicu span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); }
   .pemicu .x { opacity: 0; transform: rotate(-90deg); } .menu-buka .pemicu .x { opacity: 1; transform: none; } .menu-buka .pemicu .garis3 { opacity: 0; transform: rotate(90deg); }
-  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(10,10,10,.38); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
+  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(0,30,46,.42); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
   .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; max-height: 0; overflow: hidden; pointer-events: none; transition: max-height 0s linear .55s; }   /* tertutup = tanpa tinggi, supaya tidak memanjangkan halaman pendek */
   .menu-buka .laci { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); transition: none; }
-  .laci nav { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); margin-bottom: 64px; overflow: auto; background: #fff; color: var(--tinta); border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
+  .laci nav { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); margin-bottom: 64px; overflow: auto; background: #fff; color: var(--tinta); border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(0,30,46,.18); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
   .menu-buka .laci nav { transform: none; visibility: visible; pointer-events: auto; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s; }
   .laci div { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 6px 24px 24px; }
   .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid var(--garis); color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }

@@ -13,13 +13,17 @@
 <style>
 /* Tema bersama semua halaman: warna, kepala halaman, logo, dan hiasan ombak. Warna cukup diganti di sini.
    Aturan logo: hitam di latar putih, putih di latar berwarna. Gambarnya di halaman/gambar/ (dibuat skrip/siapkan-gambar.py). */
-:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --halus: cubic-bezier(.22,1,.36,1); }
+:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --sedang: #2E6A94; --halus: cubic-bezier(.22,1,.36,1); }
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
-.atas .baris-atas { max-width: 1100px; margin: 0 auto; padding: 0 12px; }
+/* Kepala halaman: logo dan menu selalu di pojok layar, selebar apa pun layarnya. Isi halamannya tetap di tengah.
+   Letaknya sama sebelum dan sesudah menu.js membungkusnya dengan .baris-atas, jadi isi halaman tidak melompat saat sinyal lambat. */
+.atas { box-sizing: content-box; display: flex; align-items: center; gap: 10px; min-height: 60px; } .atas > .baris-atas { flex: 1; min-width: 0; padding: 0 12px; }
+.atas > .balik:first-child { margin-left: 12px; } .atas > .logo:first-child { margin-left: 24px; } .baris-atas > .logo:first-child { margin-left: 12px; }
+@media (min-width: 1000px) { .atas > .baris-atas { padding: 0 18px; } .atas > .balik:first-child { margin-left: 18px; } .atas > .logo:first-child { margin-left: 28px; } .baris-atas > .logo:first-child { margin-left: 10px; } }
 .balik { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: inherit; }
 .logo { flex: none; display: flex; align-items: center; min-height: 44px; } .logo img { display: block; width: auto; height: 42px; max-width: 44vw; object-fit: contain; object-position: left; } .balik + .logo { margin-left: -8px; }
 /* Halaman yang isinya sedikit ditutup tumpukan ombak. Letaknya sesudah isi, jadi tidak pernah menutupi tulisan. */
@@ -51,13 +55,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .kecil { font-size: 13px; line-height: 1.5; color: var(--redup); }
   .tindakan { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; color: var(--tinta); text-decoration: none; }
   .tindakan span { flex: 1; min-width: 0; font-size: 13px; color: var(--redup); overflow-wrap: anywhere; } .tindakan b { display: block; font-size: 15px; font-weight: 800; color: var(--tinta); }
-  .kuning { background: #FEF3C7; } .biru { background: var(--lembut); } .merah { background: #FEE2E2; color: #7F1D1D; }
+  .kuning { background: var(--petak); } .biru { background: var(--lembut); } .merah { background: #FEE2E2; color: #7F1D1D; }
   .baris { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--garis); color: var(--tinta); text-decoration: none; }
   .baris > span:first-of-type { flex: 1; min-width: 0; font-size: 13px; color: var(--redup); overflow-wrap: anywhere; } .baris b { display: block; font-size: 15px; font-weight: 800; color: var(--tinta); }
   .kotak { flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--petak); }
   .tanda { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; background: var(--garis); color: var(--redup); }
-  .tanda.Terjadwal { background: var(--petak); color: var(--aksen); } em.tanda { font-style: normal; } .tanda.Mendesak { background: #B91C1C; color: #fff; } .tanda.Segera { background: #92400E; color: #fff; }
-  .tanda.Aktif { background: #DCFCE7; color: #14532D; }
+  .tanda.Terjadwal { background: var(--petak); color: var(--aksen); } em.tanda { font-style: normal; } .tanda.Mendesak { background: #B91C1C; color: #fff; } .tanda.Segera { background: var(--aksen); color: #fff; }
+  .tanda.Aktif { background: var(--aksen); color: #fff; }
   .kolom { display: flex; flex-direction: column; gap: 6px; } .kolom label { font-weight: 600; font-size: 14px; }
   .kolom input { width: 100%; height: 48px; padding: 0 14px; border: 2px solid var(--garis); border-radius: 12px; background: #fff; font-size: 16px; }
   .kolom input:disabled { background: var(--kabut); color: var(--redup); } .kode { letter-spacing: .06em; text-transform: uppercase; } .kode::placeholder { text-transform: none; letter-spacing: 0; }
@@ -79,7 +83,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .pudar { opacity: .55; }
   .isi > div:empty { display: none; }
   .panel.bawah { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: none; } .tombol.tolak { background: #B91C1C; color: #fff; }
-  .cek { display: flex; gap: 12px; align-items: center; } .cek i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #FEF3C7; color: #78350F; font-style: normal; font-weight: 800; line-height: 28px; text-align: center; } .cek.ya i { background: #DCFCE7; color: #14532D; } .cek span { min-width: 0; overflow-wrap: anywhere; }
+  .cek { display: flex; gap: 12px; align-items: center; } .cek i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--petak); color: var(--aksen); font-style: normal; font-weight: 800; line-height: 28px; text-align: center; } .cek.ya i { background: var(--aksen); color: #fff; } .cek span { min-width: 0; overflow-wrap: anywhere; }
   .tombol.gelap { background: var(--tinta); } .tombol.gelap:disabled { background: var(--garis); } .tombol.garis.bahaya { color: #B91C1C; }
   .kepala small { display: block; font-size: 13px; font-weight: 400; color: var(--redup); }
   .tab { display: flex; flex-wrap: wrap; gap: 8px; } .tab button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--lembut); font-size: 13px; font-weight: 600; } .tab [aria-selected=true] { background: var(--aksen); color: #fff; }
@@ -532,7 +536,7 @@ function layarBeranda(memuat, galat) {
       saya && el('button', { type: 'button', className: 'inisial', ariaLabel: 'Menu akun', onclick: bukaPanel }, huruf)),
     el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') },
       galat && el('div', { className: 'kolom' }, kartu(galat), tautan('Coba lagi', buka)),
-      el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', '#B45309'), angka(b && b.jumlah.selesai, 'Acara selesai', 'var(--redup)')),
+      el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', 'var(--sedang)'), angka(b && b.jumlah.selesai, 'Acara selesai', 'var(--redup)')),
       b && b.tindakan.length > 0 && [el('div', { className: 'hitung' }, el('h2', {}, 'Perlu tindakan'), el('a', { className: 'tautan', href: '#tindakan' }, 'Lihat semua (' + b.tindakan.length + ')')), b.tindakan.slice(0, 3).map(t => kartuTindakan(t))],
 
       el('div', {}, el('h2', {}, 'Acara saya'), b ? (b.acara.length ? b.acara.map(a => el('a', { className: 'baris', href: '#acara/' + a.id }, el('i', { className: 'kotak' }),
@@ -629,7 +633,7 @@ function layarAcara(a, memuat, galatMuat) {
       el('div', { className: 'qr' }, gambarQr(alamat), el('div', {}, el('span', { className: 'kecil' }, 'Kode acara'), el('strong', {}, a.kodeAcara), salin, tautan('Cetak kartu QR', () => cetak(a, alamat)))),
       a.status === 'Draf' && kartu('Acara ini masih draf. QR dan kodenya baru berfungsi setelah unggahan dibuka.', 'kuning'),
       galat,
-      el('div', { className: 'angka' }, angka(a.foto, 'Foto masuk'), angka(a.menunggu, 'Menunggu', '#B45309'), angka(a.terpilih, 'Terpilih')),
+      el('div', { className: 'angka' }, angka(a.foto, 'Foto masuk'), angka(a.menunggu, 'Menunggu', 'var(--sedang)'), angka(a.terpilih, 'Terpilih')),
       el('div', {}, el('h2', {}, 'Jadwal unggahan'),
         el('p', { className: 'kecil' }, a.bukaMs ? 'Dibuka otomatis ' + waktuWib(a.bukaMs) : 'Dibuka lewat tombol', el('br'), a.tutupMs ? 'Ditutup otomatis ' + tutupWib(a.tutupMs) : 'Ditutup lewat tombol'),
         el('p', { className: 'kecil' }, a.tanggal ? 'Tanggal acara ' + tampilTanggal(a.tanggal) : 'Tanggal acara belum diisi'), el('a', { className: 'tautan', href: '#atur/' + a.id }, 'Atur jadwal')),

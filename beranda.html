@@ -13,13 +13,17 @@
 <style>
 /* Tema bersama semua halaman: warna, kepala halaman, logo, dan hiasan ombak. Warna cukup diganti di sini.
    Aturan logo: hitam di latar putih, putih di latar berwarna. Gambarnya di halaman/gambar/ (dibuat skrip/siapkan-gambar.py). */
-:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --halus: cubic-bezier(.22,1,.36,1); }
+:root { --aksen: #003049; --tinta: #0B1820; --redup: #4A5B66; --garis: #DCE5EA; --lembut: #E6EFF4; --kabut: #F4F8FA; --petak: #C8D8E3; --petak2: #B3C9D8; --putus: #8FB0C4; --sedang: #2E6A94; --halus: cubic-bezier(.22,1,.36,1); }
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: var(--tinta); font: 400 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
-.atas .baris-atas { max-width: 1100px; margin: 0 auto; padding: 0 12px; }
+/* Kepala halaman: logo dan menu selalu di pojok layar, selebar apa pun layarnya. Isi halamannya tetap di tengah.
+   Letaknya sama sebelum dan sesudah menu.js membungkusnya dengan .baris-atas, jadi isi halaman tidak melompat saat sinyal lambat. */
+.atas { box-sizing: content-box; display: flex; align-items: center; gap: 10px; min-height: 60px; } .atas > .baris-atas { flex: 1; min-width: 0; padding: 0 12px; }
+.atas > .balik:first-child { margin-left: 12px; } .atas > .logo:first-child { margin-left: 24px; } .baris-atas > .logo:first-child { margin-left: 12px; }
+@media (min-width: 1000px) { .atas > .baris-atas { padding: 0 18px; } .atas > .balik:first-child { margin-left: 18px; } .atas > .logo:first-child { margin-left: 28px; } .baris-atas > .logo:first-child { margin-left: 10px; } }
 .balik { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: inherit; }
 .logo { flex: none; display: flex; align-items: center; min-height: 44px; } .logo img { display: block; width: auto; height: 42px; max-width: 44vw; object-fit: contain; object-position: left; } .balik + .logo { margin-left: -8px; }
 /* Halaman yang isinya sedikit ditutup tumpukan ombak. Letaknya sesudah isi, jadi tidak pernah menutupi tulisan. */
@@ -27,25 +31,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ombak { flex: none; height: 37.6vw; margin-top: 24px; background: url(gambar/ombak-hp.webp) center bottom / 100% auto no-repeat; pointer-events: none; }
 @media (min-width: 700px) { .ombak { height: 22.4vw; background-image: url(gambar/ombak-lebar.webp); } }
 
-  .atas { border-bottom: 1px solid var(--garis); } .atas .baris-atas { padding-left: 24px; }
-  #sambutan { display: flex; flex-direction: column; gap: 16px; max-width: 520px; min-height: min(690px, calc(100vh - 62px)); margin: 0 auto; padding: 24px 24px 0; }
-  .mata { font-size: 13px; font-weight: 800; letter-spacing: .08em; } h1 { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.12; text-wrap: balance; } h2 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; } p { margin: 0; color: var(--redup); }
-  #terbaru { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #terbaru a, #terbaru i { display: block; height: 110px; border-radius: 16px; overflow: hidden; background: var(--petak); } #terbaru :nth-child(even) { background: var(--petak2); } #terbaru img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .tombol { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 16px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 17px; text-decoration: none; transition: transform .25s var(--halus), box-shadow .25s ease, border-color .25s ease, background-color .25s ease; } .tombol.garis { min-height: 48px; margin-top: 10px; border: 2px solid var(--garis); background: #fff; color: var(--tinta); font-size: 15px; }
-  @media (hover: hover) { .tombol:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,48,73,.28); } .tombol.garis:hover { border-color: var(--aksen); background: var(--kabut); box-shadow: none; } } .tombol:active { transform: scale(.98); }
-  .gulir { display: flex; flex-direction: column; align-items: center; margin-top: auto; padding: 12px 0 20px; color: var(--tinta); font-size: 14px; font-weight: 600; text-decoration: none; }
-  @media (min-width: 1000px) {   /* komputer: ombak mengisi sisi kiri dan kanan sambutan, di belakang fotonya */
-    #sambutan { max-width: none; min-height: min(690px, calc(100vh - 137px)); padding: 24px calc(50% - 236px) 0; background: url(gambar/ombak-lebar.webp) center bottom / 100% auto no-repeat; }
-    .gulir { align-self: center; flex-direction: row; gap: 8px; margin-bottom: 20px; padding: 10px 14px 10px 20px; border-radius: 999px; background: #fff; box-shadow: 0 6px 20px rgba(0,30,46,.18); }
-    #terbaru a, #terbaru i { height: clamp(64px, calc(50vh - 290px), 110px); }   /* di laptop pendek fotonya mengecil, supaya tidak tertutup bar bawah */
+  .atas { border-bottom: 1px solid var(--garis); } h2 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; } p { margin: 0; color: var(--redup); }
+  /* Sambutan. HP: judul di tengah, tombol di bawahnya, lalu foto terbaru sampai ke bar bawah. --huruf = ukuran judul, dihitung dari lebar layar supaya "dalam satu galeri" selalu muat satu baris. */
+  #sambutan { --huruf: min((100vw - 48px) / 8, 76px, 13vh); --pusat: 30vh; --tinggi: calc(100vh - 61px); display: flex; flex-direction: column; align-items: center; min-height: var(--tinggi); padding: max(28px, var(--pusat) - 61px - 1.1 * var(--huruf)) 24px calc(88px + env(safe-area-inset-bottom)); }
+  @supports (height: 100svh) { #sambutan { --pusat: 30svh; --tinggi: calc(100svh - 61px); } }
+  h1 { margin: 0; font-size: var(--huruf); font-weight: 800; line-height: 1.1; letter-spacing: -.03em; word-spacing: .07em; text-align: center; white-space: nowrap; } h1 span { display: block; } h1 i { display: inline-block; font-style: normal; }
+  .tombol { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 420px; min-height: 60px; margin-top: clamp(32px, 6.5vh, 64px); border-radius: 18px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 18px; text-decoration: none; transition: transform .25s var(--halus), box-shadow .25s ease; }
+  @media (hover: hover) { .tombol:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,48,73,.28); } } .tombol:active { transform: scale(.98); }
+  #terbaru { flex: 1; display: grid; grid-template: repeat(2, minmax(64px, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 720px; margin-top: clamp(20px, 4.5vh, 48px); } #terbaru a, #terbaru i { position: relative; border-radius: 16px; overflow: hidden; background: var(--petak); } #terbaru :nth-child(even) { background: var(--petak2); } #terbaru img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .gulir { display: none; } #sambutan.kosong { background: url(gambar/ombak-hp.webp) center bottom / 100% auto no-repeat; }
+  @media (min-width: 1000px) {   /* komputer: judul satu baris, satu tombol besar di tengah, tanpa foto, ombak di bawahnya. --tombol = jarak tengah tombol dari atas layar. */
+    #sambutan, #sambutan.kosong { --huruf: min((100vw - 112px) / 14.2, 140px); --jeda: clamp(40px, 7vh, 80px); --tombol: max(280px + 20vh, 51vh); --judul: calc(var(--tombol) - 103px - var(--jeda)); --tinggi: max(100vh - 137px, var(--judul) + 22.4vw + 26px); padding: calc(var(--judul) - 1.1 * var(--huruf)) 0 0; background: url(gambar/ombak-lebar.webp) center bottom / 100% auto no-repeat; }
+    h1 span { display: inline; } #terbaru { display: none; }
+    .tombol { width: auto; max-width: none; min-height: 84px; margin-top: var(--jeda); padding: 0 68px; border-radius: 28px; font-size: 26px; }
+    .gulir { display: flex; align-items: center; gap: 8px; margin: auto 0 max(20px, var(--tinggi) + 149px - 100vh); padding: 10px 14px 10px 20px; border-radius: 999px; background: #fff; box-shadow: 0 4px 16px rgba(0,30,46,.2); color: var(--tinta); font-size: 14px; font-weight: 600; text-decoration: none; }
   }
-  @media (min-width: 1000px) and (max-height: 700px) { .gulir { display: none; } #terbaru { margin-bottom: 20px; } }
+  @media (min-width: 1000px) and (max-height: 590px) { .gulir { display: none; } }
   #galeri { display: flex; flex-direction: column; min-height: calc(100vh - 61px); border-top: 1px solid var(--garis); scroll-margin-top: 61px; } #galeri > .isi { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 32px 24px 0; }
   footer { display: flex; flex-direction: column; align-items: center; padding-top: 18px; } footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
-    @keyframes naikHalus { from { opacity: 0; transform: translateY(28px); } } @keyframes turunNaik { 50% { transform: translateY(5px); } }
-    #sambutan > * { animation: naikHalus .85s var(--halus) both; } #sambutan > :nth-child(2) { animation-delay: .1s; } #sambutan > :nth-child(3) { animation-delay: .18s; } #sambutan > :nth-child(4) { animation-delay: .28s; } #sambutan > :nth-child(5) { animation-delay: .42s; } #sambutan > :nth-child(6) { animation-delay: .55s; } .gulir svg { animation: turunNaik 2.4s ease-in-out 1.4s infinite; }
+    @keyframes naikKata { from { opacity: 0; transform: translateY(1em); filter: blur(14px); } } @keyframes naikHalus { from { opacity: 0; transform: translateY(28px); } } @keyframes turunNaik { 50% { transform: translateY(5px); } }
+    h1 i { animation: naikKata 1.2s cubic-bezier(.16,1,.3,1) calc(var(--n) * 95ms) backwards; }   /* judul naik dari bawah kata demi kata, dari buram ke tajam */
+    #sambutan > .tombol { animation: naikHalus .9s var(--halus) .6s backwards; } #terbaru { animation: naikHalus 1s var(--halus) .75s backwards; } .gulir { animation: naikHalus .9s var(--halus) .9s backwards; } .gulir svg { animation: turunNaik 2.4s ease-in-out 2s infinite; }
+    .tunggu #sambutan > *, .tunggu h1 i { animation-play-state: paused; }
   }
   @media (prefers-reduced-motion: reduce) { .tombol { transition: none; } }
 /* Kisi foto, penampil foto, dan formulir penghapusan. Dipakai halaman utama dan galeri satu acara, bersama galeri.js.
@@ -56,11 +65,11 @@ body.terkunci { overflow: hidden; }
 #kisi { display: flex; align-items: flex-start; gap: 8px; } #kisi > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 #kisi button { display: block; width: 100%; min-height: 110px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--petak); } #kisi button.jadi { min-height: 0; }
 #kisi img { display: block; width: 100%; height: auto; } #kisi button.rusak { display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--lembut); font-size: 13px; }
-.kartu { border-radius: 16px; padding: 14px 16px; background: #FEF3C7; color: #78350F; } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+.kartu { border-radius: 16px; padding: 14px 16px; background: var(--lembut); color: var(--aksen); } .kartu button { display: block; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
 /* Penampil foto: halaman putih dengan logo di atas, tombol kembali di sudut foto, lalu tombol unduh dan keterangannya.
    --rasio (lebar dibagi tinggi) diisi galeri.js, jadi bingkainya pas dengan fotonya. --tinggi menjaga tombol Unduh tetap terlihat tanpa menggulir. */
 #penampil { --tinggi: calc(100vh - 144px); position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain; background: #fff; }
-.bilah { position: sticky; top: 0; z-index: 1; background: #fff; } .bilah, .bilah .pindah { display: flex; align-items: center; justify-content: space-between; } .bilah { height: 60px; max-width: 1100px; margin: 0 auto; padding: 0 8px 0 24px; } .pindah { font-size: 14px; font-weight: 700; }
+.bilah { position: sticky; top: 0; z-index: 1; background: #fff; } .bilah, .bilah .pindah { display: flex; align-items: center; justify-content: space-between; } .bilah { height: 60px; padding: 0 8px 0 24px; } .pindah { font-size: 14px; font-weight: 700; }
 .pindah button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; } .pindah button:disabled { opacity: .3; cursor: default; }
 .bingkai { position: relative; width: min(calc(100vw - 16px), calc(var(--tinggi) * var(--rasio, .75))); margin: 0 auto; }
 #bidang { position: relative; aspect-ratio: var(--rasio, .75); border-radius: 24px; overflow: hidden; background: var(--petak); touch-action: pan-y pinch-zoom; } #bidang img { display: block; width: 100%; height: 100%; object-fit: contain; } #bidang p { position: absolute; inset: 45% 24px auto; margin: 0; text-align: center; }
@@ -69,7 +78,7 @@ body.terkunci { overflow: hidden; }
 #unduh { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; background: var(--aksen); color: #fff; font-size: 16px; font-weight: 800; text-decoration: none; } #mintaIni { color: var(--redup); font-weight: 600; }
 @supports (height: 100dvh) { #penampil { --tinggi: calc(100dvh - 144px); } }
 @media (min-width: 900px) {   /* komputer: foto di kiri, keterangan di kanan */
-  #penampil { --tinggi: calc(100vh - 108px); } .bilah, .pin { max-width: 1240px; } .pin { display: flex; align-items: flex-start; justify-content: center; gap: 32px; margin: 0 auto; padding: 12px 24px 36px; }
+  #penampil { --tinggi: calc(100vh - 108px); } .bilah { padding: 0 18px 0 28px; } .pin { max-width: 1240px; display: flex; align-items: flex-start; justify-content: center; gap: 32px; margin: 0 auto; padding: 12px 24px 36px; }
   .bingkai { flex: none; width: min(calc(100vw - 396px), 860px, calc(var(--tinggi) * var(--rasio, .75))); margin: 0; } .rincian { flex: none; width: 300px; margin: 0; padding: 4px 0 0; }
 }
 .tautan { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--aksen); font-weight: 700; font-size: 14px; text-decoration: underline; } #minta { margin-top: 14px; }
@@ -90,16 +99,18 @@ body.terkunci { overflow: hidden; }
 }
 
 </style>
+<script>
+// Judul baru bergerak setelah hurufnya siap, paling lama 0,9 detik, supaya tidak melompat di tengah gerakan. Tanpa JavaScript judulnya tetap tampil.
+(d => { if (!document.fonts) return; d.classList.add('tunggu'); const mulai = () => d.classList.remove('tunggu'); setTimeout(mulai, 900); document.fonts.load('800 40px "Plus Jakarta Sans"').then(mulai, mulai); })(document.documentElement);
+</script>
 </head>
 <body id="atas" data-galeri="semua">
 <div id="utama">
 <header class="atas"><a class="logo" href="beranda.html"><img src="gambar/logo-hitam.png" width="158" height="42" alt="FOUR Jurnalist SMAN 4 Jember, ke beranda"></a></header>
 <main>
   <section id="sambutan">
-    <div class="mata">GALERI KENANGAN</div>
-    <h1>Momen kita, dalam satu galeri</h1>
-    <p>Unggah foto terbaikmu dari acara sekolah. Yang terpilih akan tampil di sini, untuk dikenang siswa, guru, orang tua, dan alumni.</p>
-    <div><a class="tombol" href="pilih.html">Unggah momenmu</a><a class="tombol garis" href="fotoku.html">Foto yang kuunggah</a></div>
+    <h1 aria-label="Momen kita, dalam satu galeri"><span aria-hidden="true"><i style="--n:1">Momen</i> <i style="--n:2">kita,</i></span> <span aria-hidden="true"><i style="--n:3">dalam</i> <i style="--n:4">satu</i> <i style="--n:5">galeri</i></span></h1>
+    <a class="tombol" href="pilih.html">Unggah momenmu</a>
     <div id="terbaru"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <a class="gulir" href="#galeri">Gulir untuk melihat galeri<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
   </section>
@@ -335,10 +346,10 @@ function pasangMenu(kepala) {
   .pemicu { position: relative; flex: none; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
   .pemicu span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity .25s ease, transform .35s cubic-bezier(.22,1,.36,1); }
   .pemicu .x { opacity: 0; transform: rotate(-90deg); } .menu-buka .pemicu .x { opacity: 1; transform: none; } .menu-buka .pemicu .garis3 { opacity: 0; transform: rotate(90deg); }
-  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(10,10,10,.38); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
+  .tirai { position: fixed; inset: 0; z-index: 0; border: 0; padding: 0; background: rgba(0,30,46,.42); opacity: 0; pointer-events: none; transition: opacity .4s ease; } .menu-buka .tirai { opacity: 1; pointer-events: auto; }
   .laci { position: absolute; top: 100%; left: 0; right: 0; z-index: 1; max-height: 0; overflow: hidden; pointer-events: none; transition: max-height 0s linear .55s; }   /* tertutup = tanpa tinggi, supaya tidak memanjangkan halaman pendek */
   .menu-buka .laci { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); transition: none; }
-  .laci nav { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); margin-bottom: 64px; overflow: auto; background: #fff; color: var(--tinta); border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(10,10,10,.16); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
+  .laci nav { max-height: calc(100vh - 61px); max-height: calc(100dvh - 61px); margin-bottom: 64px; overflow: auto; background: #fff; color: var(--tinta); border-radius: 0 0 24px 24px; box-shadow: 0 24px 48px rgba(0,30,46,.18); transform: translateY(-110%); visibility: hidden; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s linear .55s; }
   .menu-buka .laci nav { transform: none; visibility: visible; pointer-events: auto; transition: transform .55s cubic-bezier(.22,1,.36,1), visibility 0s; }
   .laci div { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; padding: 6px 24px 24px; }
   .laci a { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid var(--garis); color: inherit; font-weight: 800; font-size: 20px; text-decoration: none; opacity: 0; transform: translateY(-10px); transition: opacity .3s ease, transform .45s cubic-bezier(.22,1,.36,1); }
@@ -583,13 +594,18 @@ addEventListener('click', e => {
   if (Date.now() < boleh) { e.preventDefault(); e.stopPropagation(); } else boleh = Date.now() + 700;
 }, true);
 
-setelahMuat = r => {
-  $('terbaru').hidden = !r;
-  if (r) $('terbaru').replaceChildren(...r.terbaru.map(n => {
-    const f = r.foto[n], a = document.createElement('a'), i = document.createElement('img');
-    a.href = '#lihat-' + f.id; a.setAttribute('aria-label', 'Buka foto dari ' + f.acara.nama); i.alt = ''; pasangGambar(i, f.id, 320, () => i.remove()); a.append(i); return a;
+// Foto terbaru di sambutan hanya untuk HP. Ukurannya sama dengan galeri di bawahnya, jadi tidak diunduh dua kali.
+const lebar = matchMedia('(min-width: 1000px)'); let hasil = null, terpasang = null;
+function pasangTerbaru() {
+  if (!hasil || lebar.matches || terpasang === hasil) return;
+  terpasang = hasil;
+  $('terbaru').replaceChildren(...hasil.terbaru.map(n => {
+    const f = hasil.foto[n], a = document.createElement('a'), i = document.createElement('img');
+    a.href = '#lihat-' + f.id; a.setAttribute('aria-label', 'Buka foto dari ' + f.acara.nama); i.alt = ''; pasangGambar(i, f.id, 480, () => i.remove()); a.append(i); return a;
   }));
-};
+}
+lebar.onchange = pasangTerbaru;
+setelahMuat = r => { hasil = r; $('terbaru').hidden = !r; $('sambutan').classList.toggle('kosong', !r); pasangTerbaru(); };
 muat();
 </script>
 </body>
