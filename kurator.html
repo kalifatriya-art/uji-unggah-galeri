@@ -70,8 +70,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .putus { min-height: 44px; padding: 0 14px; border: 2px dashed var(--putus); border-radius: 999px; background: none; color: var(--aksen); font-size: 14px; font-weight: 600; }
   .jatah { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--kabut); } .jatah b { font-size: 22px; font-weight: 800; }
   .centang { display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 600; } .centang input { flex: none; width: 24px; height: 24px; accent-color: var(--aksen); }
-  .qr { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 18px; background: var(--kabut); } .qr svg { flex: none; width: 128px; height: 128px; }
-  .qr > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; } .qr strong { font-weight: 800; font-size: 20px; letter-spacing: .06em; overflow-wrap: anywhere; }
+  .qr { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 14px; border-radius: 18px; background: var(--kabut); } .qr svg { flex: none; width: 128px; height: 128px; }
+  .qr > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; } .qr strong { font-weight: 800; font-size: 20px; letter-spacing: .06em; overflow-wrap: anywhere; } .qr > .unduhan { flex-basis: 100%; align-items: stretch; gap: 8px; }
   .kartu { border-radius: 16px; padding: 14px 16px; font-size: 14px; overflow-wrap: anywhere; }
   /* Layar masuk: latar bergambar memenuhi layar, formulirnya di kanan. HP memakai potongan kanannya saja, tanpa kamera. */
   .pintu { background: #FAF8EC; } .pintu::before { content: ''; position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100vh; background: url(gambar/masuk-hp.webp) 84% center / cover no-repeat; }
@@ -446,12 +446,44 @@ function kepala(judul, tujuan, kanan) {
   b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   return el('div', { className: 'kepala' }, b, el('h1', {}, judul), kanan);
 }
+// Garis luar bagian gelapnya, bukan kotak satu per satu, supaya tidak muncul celah tipis saat dibuka di aplikasi desain.
+function garisQr(m, tepi) {
+  const gelap = (x, y) => !!(m[y] && m[y][x]), dari = new Map(), sisi = (a, b, c, d) => { const k = a + ' ' + b; dari.set(k, [...(dari.get(k) || []), [c, d]]); };
+  m.forEach((r, y) => r.forEach((g, x) => { if (!g) return;
+    if (!gelap(x, y - 1)) sisi(x, y, x + 1, y); if (!gelap(x + 1, y)) sisi(x + 1, y, x + 1, y + 1);
+    if (!gelap(x, y + 1)) sisi(x + 1, y + 1, x, y + 1); if (!gelap(x - 1, y)) sisi(x, y + 1, x, y); }));
+  let garis = '';
+  for (const awal of dari.keys()) while (dari.get(awal).length) {
+    const titik = [awal.split(' ').map(Number)]; let kini = awal;
+    do { const t = dari.get(kini).pop(); titik.push(t); kini = t.join(' '); } while (kini !== awal);
+    titik.pop();   // sama dengan titik awal
+    const sudut = titik.filter(([x, y], i) => { const [a, b] = titik.at(i - 1), [c, d] = titik[(i + 1) % titik.length]; return !(a === x && x === c) && !(b === y && y === d); });
+    garis += 'M' + sudut.map(([x, y]) => (x + tepi) + ' ' + (y + tepi)).join('L') + 'z';
+  }
+  return garis;
+}
+/* QR polos untuk ditempel ke desain kartu. SVG = vektor. PNG sekitar 2.400 piksel, tiap kotaknya piksel bulat jadi tepinya tajam. */
+async function unduhQr(a, alamat, jenis) {
+  let isi;
+  if (jenis === 'svg') {
+    const s = gambarQr(alamat); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', 1200); s.setAttribute('height', 1200);
+    isi = new Blob([new XMLSerializer().serializeToString(s)], { type: 'image/svg+xml' });
+  } else {
+    const m = buatQr(alamat), n = m.length + 8, u = Math.floor(2400 / n), k = document.createElement('canvas'), c = k.getContext('2d'); k.width = k.height = n * u;
+    c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#003049';
+    m.forEach((r, y) => r.forEach((g, x) => { if (g) c.fillRect((x + 4) * u, (y + 4) * u, u, u); }));
+    isi = await new Promise(ok => k.toBlob(ok, 'image/png'));
+  }
+  if (!isi) throw { pesan: 'Gambar QR belum bisa dibuat. Coba format SVG.' };
+  const t = document.createElement('a'), url = URL.createObjectURL(isi); t.href = url;
+  t.download = 'QR ' + a.nama.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() + ' (' + a.kodeAcara + ').' + jenis;
+  document.body.append(t); t.click(); t.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 function gambarQr(teks) {
   const m = buatQr(teks), n = m.length + 8, ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-  let d = ''; m.forEach((r, y) => r.forEach((g, x) => { if (g) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; }));
   svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Kode QR acara'); svg.setAttribute('shape-rendering', 'crispEdges');
   const latar = document.createElementNS(ns, 'rect'), pola = document.createElementNS(ns, 'path');
-  latar.setAttribute('width', n); latar.setAttribute('height', n); latar.setAttribute('fill', '#fff'); pola.setAttribute('d', d); pola.setAttribute('fill', '#003049');
+  latar.setAttribute('width', n); latar.setAttribute('height', n); latar.setAttribute('fill', '#fff'); pola.setAttribute('d', garisQr(m, 4)); pola.setAttribute('fill', '#003049');
   svg.append(latar, pola); return svg;
 }
 // Tombol dikunci selama menunggu, jadi ketukan kedua tidak mengirim apa pun.
@@ -633,7 +665,9 @@ function layarAcara(a, memuat, galatMuat) {
   const angka = (n, teks, warna) => { const x = el('div', {}, el('b', {}, String(n)), teks); if (warna) x.firstChild.style.color = warna; return x; };
   tampilkan(kepala(a.nama, '#', tanda(a.status)),
     el('main', { className: 'isi' + (memuat ? ' pudar' : '') },
-      el('div', { className: 'qr' }, gambarQr(alamat), el('div', {}, el('span', { className: 'kecil' }, 'Kode acara'), el('strong', {}, a.kodeAcara), salin, tautan('Cetak kartu QR', () => cetak(a, alamat)))),
+      el('div', { className: 'qr' }, gambarQr(alamat), el('div', {}, el('span', { className: 'kecil' }, 'Kode acara'), el('strong', {}, a.kodeAcara), salin, tautan('Cetak kartu QR', () => cetak(a, alamat))),
+        el('div', { className: 'unduhan' }, el('span', { className: 'kecil' }, 'Unduh QR polos untuk desain kartumu. Jangan potong tepi putihnya, supaya tetap terbaca kamera.'),
+          el('div', { className: 'dua' }, ['PNG', 'SVG'].map(j => tombol('Unduh ' + j, e => jalankan(e.currentTarget, 'Menyiapkan…', () => unduhQr(a, alamat, j.toLowerCase()), galat), 'garis'))))),
       a.status === 'Draf' && kartu('Acara ini masih draf. QR dan kodenya baru berfungsi setelah unggahan dibuka.', 'kuning'),
       galat,
       el('div', { className: 'angka' }, angka(a.foto, 'Foto masuk'), angka(a.menunggu, 'Menunggu', 'var(--sedang)'), angka(a.terpilih, 'Terpilih')),
