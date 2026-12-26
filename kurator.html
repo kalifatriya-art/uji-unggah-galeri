@@ -419,6 +419,7 @@ const PESAN = {
   BUKAN_ADMIN: 'Hanya admin yang bisa membuka bagian ini.', ACARA_TIDAK_ADA: 'Acara ini tidak ditemukan.',
   NAMA_KOSONG: 'Isi nama acara.', TANGGAL_SALAH: 'Tanggalnya tidak benar.',
   TANGGAL_DIPERLUKAN: 'Isi tanggal, atau matikan tutup otomatis.', TANGGAL_LEWAT: 'Waktu tutupnya sudah lewat, jadi unggahan akan langsung tertutup. Ganti waktunya, atau matikan tutup otomatis.',
+  TANGGAL_LAMPAU: 'Tanggal acaranya sudah lewat. Pilih hari ini atau sesudahnya.', BUKA_LAMPAU: 'Tanggal buka unggahannya sudah lewat. Pilih hari ini atau sesudahnya, atau matikan jadwal buka.',
   JADWAL_SALAH: 'Isi tanggal dan jam pada jadwal yang dicentang.', JADWAL_TERBALIK: 'Waktu tutup harus sesudah waktu buka.',
   KODE_SALAH: 'Kode acara berisi 4 sampai 20 huruf atau angka.', KODE_DIPAKAI: 'Kode ini sudah dipakai acara lain.', KODE_TERKUNCI: 'Kode tidak bisa diganti setelah acara aktif, karena QR sudah memuatnya.',
   SEGMEN_KOSONG: 'Nama segmen tidak boleh kosong.', SEGMEN_KEMBAR: 'Ada dua segmen dengan nama yang sama.', SEGMEN_TERLALU_BANYAK: 'Paling banyak 20 segmen.', SEGMEN_HABIS: 'Sisakan paling sedikit satu segmen yang aktif.',
@@ -574,13 +575,15 @@ function bagianSegmen(daftar, ubah) {
   return { wadah: el('div', { className: 'kolom' }, wadah, kotak), rampung: () => tambah(false) };
 }
 
+const hariIni = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);   // tanggal di Jember, bukan di perangkat
+
 /* ----- layar 14: acara baru ----- */
 function layarBuat() {
   // ID dibuat sekali per formulir dan dipakai pada semua percobaan, jadi acara tidak bisa kembar.
   draf = draf || { id: uuidV4(), segmen: [] };
   const galat = el('div'), segmen = bagianSegmen(draf.segmen);
   const nama = kolom('nama', 'Nama acara', { maxLength: 80, placeholder: 'Contoh: Wisuda Angkatan 2026', value: draf.nama || '' });
-  const tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: draf.tanggal || '' });
+  const tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: hariIni(), max: '2099-12-31', value: draf.tanggal || '' });
   const kode = kolom('kode', 'Kode acara', { className: 'kode', maxLength: 20, placeholder: 'Otomatis', value: draf.kode || '' });
   const jadwal = bagianJadwal(draf, tanggal.querySelector('input'), 'Tanpa jadwal buka, unggahan langsung dibuka.');
   const simpan = sebagaiDraf => async () => {
@@ -603,7 +606,7 @@ function layarBuat() {
 // Selama jamnya belum diganti, jadwal mengikuti tanggal acara.
 function bagianJadwal(d, isiTanggal, tanpaBuka) {
   const baris = (id, label, nyala, nilai, jam) => {
-    const centang = el('input', { type: 'checkbox', checked: nyala }), isi = el('input', { type: 'datetime-local', id, min: '2020-01-01T00:00', max: '2099-12-31T23:59', value: nilai || '', ariaLabel: label + ', tanggal dan jam' });
+    const centang = el('input', { type: 'checkbox', checked: nyala }), isi = el('input', { type: 'datetime-local', id, min: hariIni() + 'T00:00', max: '2099-12-31T23:59', value: nilai || '', ariaLabel: label + ', tanggal dan jam' });
     const usul = () => isiTanggal.value && isiTanggal.value + jam, kotak = el('div', { className: 'kolom' }, isi);
     let ikut = !nilai;
     const segar = () => { kotak.hidden = !centang.checked; if (ikut) isi.value = usul(); };
@@ -656,7 +659,7 @@ function cetak(a, alamat) {
 /* ----- pengaturan acara (memakai bentuk layar 14) ----- */
 function layarAtur(a) {
   const galat = el('div'), baru = [], drafAcara = a.status === 'Draf', nama = {}, aktif = {};
-  const segmen = bagianSegmen(baru), tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: '2020-01-01', max: '2099-12-31', value: a.tanggal });
+  const segmen = bagianSegmen(baru), tanggal = kolom('tgl', 'Tanggal', { type: 'date', min: a.status === 'Ditutup' ? '2020-01-01' : hariIni(), max: '2099-12-31', value: a.tanggal });
   const jadwal = bagianJadwal(a, tanggal.querySelector('input'), 'Tanpa jadwal buka, unggahan dibuka lewat tombol.');
   const lama = a.segmen.map(s => { nama[s.id] = el('input', { value: s.nama, maxLength: 30, ariaLabel: 'Nama segmen ' + s.nama }); aktif[s.id] = el('input', { type: 'checkbox', checked: s.aktif });
     const baris = el('div', { className: 'dua' }, el('div', { className: 'kolom' }, nama[s.id]), el('label', { className: 'centang' }, aktif[s.id], 'Aktif')); baris.lastChild.style.flex = 'none'; return baris; });
