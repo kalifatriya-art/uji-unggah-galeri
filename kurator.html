@@ -461,7 +461,7 @@ async function jalankan(t, teks, kerja, wadahGalat) {
   const isian = [...document.querySelectorAll('#aplikasi main input, #aplikasi main .keping button')].filter(x => !x.disabled && x !== t); isian.forEach(x => { x.disabled = true; });
   const asli = t.textContent; t.disabled = true; t.textContent = teks; if (wadahGalat) wadahGalat.replaceChildren();
   try { await kerja(); }
-  catch (e) { if (!e.diam) { if (!wadahGalat) throw e; wadahGalat.replaceChildren(kartu(e.pesan || 'Terjadi kesalahan.')); wadahGalat.scrollIntoView({ block: 'nearest' }); } }
+  catch (e) { if (!e.diam) { if (!wadahGalat) throw e; wadahGalat.replaceChildren(kartu(e.pesan || 'Terjadi kesalahan.')); wadahGalat.scrollIntoView({ block: 'center' }); } }   // 'nearest' menaruhnya di belakang tombol bawah
   finally { t.disabled = false; t.textContent = asli; isian.forEach(x => { x.disabled = false; }); }
 }
 
