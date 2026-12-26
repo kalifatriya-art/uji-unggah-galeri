@@ -436,15 +436,41 @@ function pasangBar(aktif, wadah) {
 
 </script>
 <script>
+// Halaman yang dibuka lagi (kembali dari aplikasi lain, layar HP dinyalakan, tombol kembali) mengambil keadaan terbaru.
+// Berjalan diam-diam: selama menunggu, atau kalau sinyalnya putus, isi yang sudah tampil tidak diganggu.
+// ambil() memanggil server. terima(r) memasang jawabannya, dan tidak melakukan apa-apa kalau isinya sama.
+// tanda() mengembalikan false kalau sekarang bukan waktunya (misalnya foto sedang dibuka), lalu dicoba lagi begitu selesai.
+// Selain itu mengembalikan isi yang sedang tampil. Kalau isinya berganti selagi menunggu, jawabannya sudah basi dan dibuang.
+const JEDA_SEGAR = 10000;
+function pasangSegar(ambil, terima, tanda) {
+  let sibuk = false, tertunda = false, jeda = 0, terakhir = Date.now();
+  const segar = async () => {
+    clearTimeout(jeda);
+    if (sibuk || document.visibilityState !== 'visible') return;
+    const sisa = terakhir + JEDA_SEGAR - Date.now();
+    if (sisa > 0) { jeda = setTimeout(segar, sisa); return; }
+    const awal = tanda(); tertunda = awal === false; if (tertunda) return;
+    sibuk = true; terakhir = Date.now();
+    try { const r = await ambil(); if (tanda() === awal) terima(r); else tertunda = true; } catch (e) { /* isi lama tetap tampil */ }
+    sibuk = false;
+  };
+  document.addEventListener('visibilitychange', segar);
+  addEventListener('pageshow', e => { if (e.persisted) { terakhir = 0; segar(); } });
+  addEventListener('hashchange', () => { if (tertunda) setTimeout(segar); });   // setelah halamannya selesai menanggapi hash yang sama
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 // Kisi foto, penampil foto (layar 12), dan permintaan penghapusan (layar 20).
 // Dipakai halaman utama (<body data-galeri="semua">) dan galeri satu acara (?k=KODE), bersama galeri.css dan galeri-*.html.
 // Butuh klien-unggah.js dan gambar-drive.js. Halamannya memanggil muat() sendiri.
 const $ = id => document.getElementById(id), tanya = new URLSearchParams(location.search), kode = tanya.get('k') || '', SEMUA = document.body.dataset.galeri === 'semua';
-let galeri = null, pilihan = '', tampil = [], kolom = 0, asal = null, memilih = false, posisi = 0;
+let galeri = null, pilihan = '', tampil = [], kolom = 0, asal = null, memilih = false, posisi = 0, memuat = false, tercatat = '';   // tercatat = jawaban server yang sedang tampil
 let setelahMuat = () => {};   // halaman utama mengisi petak sambutannya dari jawaban yang sama
 
 function pesan(teks, ulang) {
+  galeri = null; tampil = []; tercatat = ''; $('segmen').hidden = true;
   const k = document.createElement('div'); k.className = 'kartu'; k.setAttribute('role', 'alert'); k.textContent = teks;
   if (ulang) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Coba lagi'; b.onclick = muat; k.append(b); }
   $('ket').textContent = ''; $('minta').hidden = $('lagi').hidden = true; setelahMuat(null); $('kisi').replaceChildren(k);
@@ -454,8 +480,13 @@ const tanggal = t => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', {
 async function muat() {
   if (!kode && !SEMUA) return pesan('Tautan galeri ini tidak lengkap. Minta tautannya lagi ke panitia.');
   $('ket').textContent = 'Memuat…'; $('kisi').replaceChildren();
-  let r;
-  try { r = SEMUA ? await panggil('semuaFoto') : await panggil('isiGaleri', kode); } catch (e) { return pesan('Galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
+  let r; memuat = true;
+  try { r = await ambilGaleri(); } catch (e) { return pesan('Galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); } finally { memuat = false; }
+  terima(r);
+}
+const ambilGaleri = () => SEMUA ? panggil('semuaFoto') : panggil('isiGaleri', kode);
+function terima(r, diam) {
+  const isi = JSON.stringify(r); if (diam && (isi === tercatat || !r.ok && !['BELUM_TERBIT', 'ACARA_TIDAK_ADA'].includes(r.kode))) return;   // galeri yang ditarik langsung hilang, gangguan sesaat tidak
   if (!r.ok) return pesan({ BELUM_TERBIT: 'Galeri acara ini belum diterbitkan. Coba buka lagi nanti.', ACARA_TIDAK_ADA: 'Galeri ini tidak ditemukan. Periksa lagi tautannya.' }[r.kode] || 'Galeri belum bisa dibuka. Coba lagi sebentar.', !['BELUM_TERBIT', 'ACARA_TIDAK_ADA'].includes(r.kode));
   if (SEMUA) {
     // Tahun acara dipakai sebagai penyaring, menggantikan bagian acara.
@@ -463,29 +494,38 @@ async function muat() {
     r.segmen = [...new Set(r.foto.map(f => f.segmen).filter(Boolean))].sort().reverse().map(t => ({ id: t, nama: t }));
     if (!r.foto.length) return pesan('Belum ada galeri yang terbit. Coba buka lagi nanti.');
   } else { $('nama').textContent = r.nama; document.title = r.nama + ' · SMAN 4 Jember'; }
-  galeri = r;
-  const isi = r.segmen.filter(s => r.foto.some(f => f.segmen === s.id));
-  $('segmen').hidden = isi.length < 2;
-  $('segmen').replaceChildren(...[{ id: '', nama: 'Semua' }, ...isi].map(s => {
+  galeri = r; tercatat = isi;
+  const bagian = r.segmen.filter(s => r.foto.some(f => f.segmen === s.id));
+  if (!bagian.some(s => s.id === pilihan)) pilihan = '';
+  $('segmen').hidden = bagian.length < 2;
+  $('segmen').replaceChildren(...[{ id: '', nama: 'Semua' }, ...bagian].map(s => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = s.nama; b.dataset.id = s.id; b.onclick = () => { pilihan = s.id; gambarKisi(); }; return b;
   }));
-  setelahMuat(r); gambarKisi(); bacaHash();
+  setelahMuat(r); if (diam) gambarDiam(); else gambarKisi(); bacaHash();
 }
 
-function gambarKisi() {
+// Pembaruan diam-diam: foto yang sudah tampil dipakai lagi, dan foto yang sedang dilihat tetap di tempatnya walau ada foto baru di atasnya.
+function gambarDiam() {
+  const lama = new Map([...$('kisi').querySelectorAll('button[data-id]')].map(b => [b.dataset.id, b])), n = terisi, letak = b => b.getBoundingClientRect().top;
+  const acuan = scrollY > 0 ? [...lama.values()].filter(b => b.getBoundingClientRect().bottom > 60 && letak(b) < innerHeight).sort((a, b) => letak(a) - letak(b)).map(b => [b, letak(b)]) : [];
+  gambarKisi(lama); isiKisi(n, lama);
+  const tetap = acuan.find(([b]) => b.isConnected); if (tetap) scrollBy({ top: letak(tetap[0]) - tetap[1], behavior: 'instant' });
+}
+function gambarKisi(lama) {
   tampil = galeri.foto.filter(f => !pilihan || f.segmen === pilihan);
   for (const b of $('segmen').children) b.setAttribute('aria-pressed', String(b.dataset.id === pilihan));
   $('ket').textContent = [tampil.length + ' foto', SEMUA ? new Set(tampil.map(f => f.acara)).size + ' acara' : tanggal(galeri.tanggal)].filter(Boolean).join(' · ');
   kolom = jumlahKolom(); terisi = 0; $('kisi').replaceChildren(...Array.from({ length: kolom }, () => document.createElement('div')));
-  $('minta').hidden = !tampil.length; isiKisi(KLOTER);
+  $('minta').hidden = !tampil.length; isiKisi(KLOTER, lama);
 }
 // Foto dipasang bertahap, supaya ribuan foto tidak dibuat sekaligus di HP.
 const KLOTER = 60; let terisi = 0;
-function isiKisi(sampai) {
+function isiKisi(sampai, lama) {
   const wadah = $('kisi').children;
   for (; terisi < Math.min(sampai, tampil.length); terisi++) {
-    const i = terisi, f = tampil[i], b = document.createElement('button'), g = document.createElement('img');
-    b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-label', 'Buka foto ' + (i + 1) + (f.acara ? ' dari ' + f.acara.nama : '')); b.onclick = () => { if (memilih) return location.replace('#ajukan-' + f.id); asal = i; location.hash = 'foto-' + (i + 1); };
+    const i = terisi, f = tampil[i], ada = lama && lama.get(f.id), b = ada || document.createElement('button'), g = document.createElement('img');
+    b.type = 'button'; b.dataset.i = i; b.dataset.id = f.id; b.setAttribute('aria-label', 'Buka foto ' + (i + 1) + (f.acara ? ' dari ' + f.acara.nama : '')); b.onclick = () => { if (memilih) return location.replace('#ajukan-' + f.id); asal = i; location.hash = 'foto-' + (i + 1); };
+    if (ada) { b.classList.replace('naik', 'tampil'); wadah[i % kolom].append(b); continue; }   // tanpa ini gerak masuknya terulang
     b.className = 'nanti'; b.style.animationDelay = i % kolom * 90 + 'ms';
     g.alt = ''; g.loading = 'lazy'; g.decoding = 'async'; g.onload = () => b.classList.add('jadi');
     pasangGambar(g, f.id, 480, () => { b.classList.add('rusak'); b.replaceChildren('Foto belum bisa dimuat'); });
@@ -611,6 +651,10 @@ function layarTerkirim(hasil, kontak) {
 let sentuh = null;
 $('bidang').addEventListener('touchstart', e => { sentuh = e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.05) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 $('bidang').addEventListener('touchend', e => { if (!sentuh) return; const x = e.changedTouches[0].clientX - sentuh[0], y = e.changedTouches[0].clientY - sentuh[1]; sentuh = null; if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) geser(x < 0 ? 1 : -1); });
+
+
+// Tidak memotong foto yang sedang dibuka atau formulir yang sedang diisi. Pembaruannya menyusul begitu ditutup.
+pasangSegar(ambilGaleri, r => terima(r, true), () => !memuat && (!!kode || SEMUA) && !/^#(foto|ajukan|lihat)-?/.test(location.hash) && ini < 0 && $('ajukan').hidden && (galeri ? galeri.foto : 'kosong'));
 
 </script>
 <script>

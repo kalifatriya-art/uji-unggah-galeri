@@ -391,6 +391,31 @@ function pasangBar(aktif, wadah) {
 
 </script>
 <script>
+// Halaman yang dibuka lagi (kembali dari aplikasi lain, layar HP dinyalakan, tombol kembali) mengambil keadaan terbaru.
+// Berjalan diam-diam: selama menunggu, atau kalau sinyalnya putus, isi yang sudah tampil tidak diganggu.
+// ambil() memanggil server. terima(r) memasang jawabannya, dan tidak melakukan apa-apa kalau isinya sama.
+// tanda() mengembalikan false kalau sekarang bukan waktunya (misalnya foto sedang dibuka), lalu dicoba lagi begitu selesai.
+// Selain itu mengembalikan isi yang sedang tampil. Kalau isinya berganti selagi menunggu, jawabannya sudah basi dan dibuang.
+const JEDA_SEGAR = 10000;
+function pasangSegar(ambil, terima, tanda) {
+  let sibuk = false, tertunda = false, jeda = 0, terakhir = Date.now();
+  const segar = async () => {
+    clearTimeout(jeda);
+    if (sibuk || document.visibilityState !== 'visible') return;
+    const sisa = terakhir + JEDA_SEGAR - Date.now();
+    if (sisa > 0) { jeda = setTimeout(segar, sisa); return; }
+    const awal = tanda(); tertunda = awal === false; if (tertunda) return;
+    sibuk = true; terakhir = Date.now();
+    try { const r = await ambil(); if (tanda() === awal) terima(r); else tertunda = true; } catch (e) { /* isi lama tetap tampil */ }
+    sibuk = false;
+  };
+  document.addEventListener('visibilitychange', segar);
+  addEventListener('pageshow', e => { if (e.persisted) { terakhir = 0; segar(); } });
+  addEventListener('hashchange', () => { if (tertunda) setTimeout(segar); });   // setelah halamannya selesai menanggapi hash yang sama
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 const $ = id => document.getElementById(id);
 pasangMenu(document.querySelector('header')); pasangBar('Foto saya');
@@ -403,9 +428,9 @@ const ARTI = {
   Dihapus: 'sudah dihapus dari galeri.',
   Diproses: 'sedang disimpan. Buka lagi halaman ini beberapa menit lagi.' };
 const jam = ms => { const d = new Date(ms); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); };
-let acara = [], pilihan = '';
+let acara = [], pilihan = '', memuat = false, tercatat = '';   // tercatat = jawaban server yang sedang tampil
 
-function pesan(...isi) { $('ket').textContent = ''; $('saring').hidden = $('arti').hidden = true; $('daftar').replaceChildren(...isi); }
+function pesan(...isi) { tercatat = ''; $('ket').textContent = ''; $('saring').hidden = $('arti').hidden = true; $('daftar').replaceChildren(...isi); }
 const gagal = teks => { const k = buat('div', { className: 'kartu', textContent: teks }, buat('button', { type: 'button', textContent: 'Coba lagi', onclick: muat })); k.setAttribute('role', 'alert'); pesan(k); };
 const kosong = () => pesan(buat('div', {}, buat('div', { className: 'kartu abu' }, buat('b', { textContent: 'Belum ada foto dari perangkat ini' }), 'Kalau kamu mengirimnya dari HP atau browser lain, buka halaman ini dari sana.'), buat('a', { className: 'tombol', href: 'pilih.html', textContent: 'Unggah momenmu' })));
 
@@ -413,11 +438,15 @@ async function muat(kabar) {
   const perangkat = ingat.baca(KUNCI_PERANGKAT);
   if (!perangkat) return kosong();
   $('ket').textContent = 'Memuat…'; $('daftar').replaceChildren();
-  let r;
-  try { r = await panggil('fotoPerangkat', perangkat); } catch (e) { return gagal('Status fotomu tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.'); }
+  let r; memuat = true;
+  try { r = await panggil('fotoPerangkat', perangkat); } catch (e) { return gagal('Status fotomu tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.'); } finally { memuat = false; }
+  terima(r, false, kabar);
+}
+function terima(r, diam, kabar) {
+  const isi = JSON.stringify(r); if (diam && (!r.ok || isi === tercatat)) return;
   if (!r.ok) return gagal('Status fotomu belum bisa dibuka. Coba lagi sebentar.');
   acara = r.acara; samakanJatah();
-  if (!acara.length) kosong(); else gambar();
+  if (!acara.length) kosong(); else { tercatat = isi; gambar(); }
   $('ket').textContent = typeof kabar === 'string' ? kabar : ''; bacaHash();
 }
 // Hitungan jatah di browser ini disamakan dengan server, supaya halaman unggah menampilkan sisa yang benar.
@@ -506,8 +535,7 @@ $('lapis').onclick = e => { if (e.target === e.currentTarget && !sibuk) tutupPan
 addEventListener('keydown', e => { if (e.key === 'Escape' && terbuka && !sibuk) tutupPanel(); });
 addEventListener('hashchange', bacaHash);
 
-// Kembali dari galeri lewat tombol HP: statusnya mungkin sudah berubah.
-addEventListener('pageshow', e => { if (e.persisted) muat(); });
+pasangSegar(() => panggil('fotoPerangkat', ingat.baca(KUNCI_PERANGKAT)), r => terima(r, true), () => !memuat && !sibuk && !terbuka && !!ingat.baca(KUNCI_PERANGKAT) && acara);
 muat();
 </script>
 </body>

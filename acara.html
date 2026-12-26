@@ -364,27 +364,59 @@ function pasangBar(aktif, wadah) {
 
 </script>
 <script>
+// Halaman yang dibuka lagi (kembali dari aplikasi lain, layar HP dinyalakan, tombol kembali) mengambil keadaan terbaru.
+// Berjalan diam-diam: selama menunggu, atau kalau sinyalnya putus, isi yang sudah tampil tidak diganggu.
+// ambil() memanggil server. terima(r) memasang jawabannya, dan tidak melakukan apa-apa kalau isinya sama.
+// tanda() mengembalikan false kalau sekarang bukan waktunya (misalnya foto sedang dibuka), lalu dicoba lagi begitu selesai.
+// Selain itu mengembalikan isi yang sedang tampil. Kalau isinya berganti selagi menunggu, jawabannya sudah basi dan dibuang.
+const JEDA_SEGAR = 10000;
+function pasangSegar(ambil, terima, tanda) {
+  let sibuk = false, tertunda = false, jeda = 0, terakhir = Date.now();
+  const segar = async () => {
+    clearTimeout(jeda);
+    if (sibuk || document.visibilityState !== 'visible') return;
+    const sisa = terakhir + JEDA_SEGAR - Date.now();
+    if (sisa > 0) { jeda = setTimeout(segar, sisa); return; }
+    const awal = tanda(); tertunda = awal === false; if (tertunda) return;
+    sibuk = true; terakhir = Date.now();
+    try { const r = await ambil(); if (tanda() === awal) terima(r); else tertunda = true; } catch (e) { /* isi lama tetap tampil */ }
+    sibuk = false;
+  };
+  document.addEventListener('visibilitychange', segar);
+  addEventListener('pageshow', e => { if (e.persisted) { terakhir = 0; segar(); } });
+  addEventListener('hashchange', () => { if (tertunda) setTimeout(segar); });   // setelah halamannya selesai menanggapi hash yang sama
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 const $ = id => document.getElementById(id);
-let semua = [], tahun = '';
+let semua = [], tahun = '', memuat = false, tercatat = '';   // tercatat = jawaban server yang sedang tampil
 pasangMenu(document.querySelector('header')); pasangBar('Acara');
 
 function pesan(teks, ulang) {
   const k = document.createElement('div'); k.className = 'kartu'; k.setAttribute('role', 'alert'); k.textContent = teks;
   if (ulang) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Coba lagi'; b.onclick = muat; k.append(b); }
-  $('ket').hidden = $('cari').hidden = $('tahun').hidden = true; $('daftar').replaceChildren(k);
+  tercatat = ''; $('ket').hidden = $('cari').hidden = $('tahun').hidden = true; $('daftar').replaceChildren(k);
 }
 const tanggal = t => t ? new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
 
 async function muat() {
   $('ket').hidden = false; $('ket').textContent = 'Memuat…'; $('daftar').replaceChildren();
-  let r;
-  try { r = await panggil('daftarGaleri'); } catch (e) { return pesan('Daftar galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
+  let r; memuat = true;
+  try { r = await panggil('daftarGaleri'); } catch (e) { return pesan('Daftar galeri tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); } finally { memuat = false; }
+  terima(r);
+}
+function terima(r, diam) {
+  const isi = JSON.stringify(r); if (diam && (!r.ok || isi === tercatat)) return;
   if (!r.ok) return pesan('Daftar galeri belum bisa dibuka. Coba lagi sebentar.', true);
-  semua = r.galeri.map(g => ({ ...g, kartu: kartuAcara(g), dicari: ratakan([g.nama, g.kode, tanggal(g.tanggal)].join(' ')) }));
+  tercatat = isi;
+  const lama = new Map(diam ? semua.map(g => [g.sidik, g.kartu]) : []);   // acara yang tidak berubah memakai kartu lamanya, jadi sampulnya tidak berkedip
+  semua = r.galeri.map(g => ({ ...g, sidik: JSON.stringify(g), kartu: lama.get(JSON.stringify(g)) || kartuAcara(g), dicari: ratakan([g.nama, g.kode, tanggal(g.tanggal)].join(' ')) }));
   $('cari').hidden = !semua.length;
   const ada = [...new Set(semua.map(g => g.tanggal.slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (!ada.includes(tahun)) tahun = '';
   $('tahun').hidden = ada.length < 2;
   $('tahun').replaceChildren(...['', ...ada].map(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t || 'Semua'; b.dataset.t = t; b.onclick = () => { tahun = t; gambar(); }; return b; }));
   gambar();
@@ -408,6 +440,7 @@ function kartuAcara(g) {
 $('kata').oninput = gambar;
 $('bersih').onclick = () => { $('kata').value = ''; gambar(); $('kata').focus(); };
 $('cari').onsubmit = e => { e.preventDefault(); $('kata').blur(); };   // menutup papan ketik, hasilnya sudah tampil
+pasangSegar(() => panggil('daftarGaleri'), r => terima(r, true), () => !memuat && semua);
 muat();
 </script>
 </body>

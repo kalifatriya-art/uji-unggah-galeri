@@ -445,6 +445,31 @@ function pasangBar(aktif, wadah) {
 
 </script>
 <script>
+// Halaman yang dibuka lagi (kembali dari aplikasi lain, layar HP dinyalakan, tombol kembali) mengambil keadaan terbaru.
+// Berjalan diam-diam: selama menunggu, atau kalau sinyalnya putus, isi yang sudah tampil tidak diganggu.
+// ambil() memanggil server. terima(r) memasang jawabannya, dan tidak melakukan apa-apa kalau isinya sama.
+// tanda() mengembalikan false kalau sekarang bukan waktunya (misalnya foto sedang dibuka), lalu dicoba lagi begitu selesai.
+// Selain itu mengembalikan isi yang sedang tampil. Kalau isinya berganti selagi menunggu, jawabannya sudah basi dan dibuang.
+const JEDA_SEGAR = 10000;
+function pasangSegar(ambil, terima, tanda) {
+  let sibuk = false, tertunda = false, jeda = 0, terakhir = Date.now();
+  const segar = async () => {
+    clearTimeout(jeda);
+    if (sibuk || document.visibilityState !== 'visible') return;
+    const sisa = terakhir + JEDA_SEGAR - Date.now();
+    if (sisa > 0) { jeda = setTimeout(segar, sisa); return; }
+    const awal = tanda(); tertunda = awal === false; if (tertunda) return;
+    sibuk = true; terakhir = Date.now();
+    try { const r = await ambil(); if (tanda() === awal) terima(r); else tertunda = true; } catch (e) { /* isi lama tetap tampil */ }
+    sibuk = false;
+  };
+  document.addEventListener('visibilitychange', segar);
+  addEventListener('pageshow', e => { if (e.persisted) { terakhir = 0; segar(); } });
+  addEventListener('hashchange', () => { if (tertunda) setTimeout(segar); });   // setelah halamannya selesai menanggapi hash yang sama
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 // ?k=KODE adalah isi QR dari menu kurator. Tanpa kode, halaman ini sudah berpindah ke beranda sejak awal.
 const KODE = new URLSearchParams(location.search).get('k'), BAGIAN = new URLSearchParams(location.search).get('s');   // s = pilihan dari pilih.html
@@ -601,11 +626,15 @@ function kabar(judul, isi, ulang) {
   const b = document.createElement('b'); b.textContent = judul; $('kabar').replaceChildren(b, isi); $('kabar').hidden = false;
   if (ulang) { const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Coba lagi'; t.onclick = muatAcara; $('kabar').append(t); }
 }
+let memuat = false;
 async function muatAcara() {
   $('namaAcara').textContent = 'Memeriksa acara…'; $('kabar').hidden = true; gambarPilih();
-  let r; try { r = await panggil('cariAcara', KODE); } catch (e) { $('namaAcara').textContent = 'Kode ' + KODE; return kabar('Sinyal terputus', 'Acara belum bisa dimuat. Periksa sinyalmu.', true); }
+  let r; memuat = true; try { r = await panggil('cariAcara', KODE); } catch (e) { $('namaAcara').textContent = 'Kode ' + KODE; return kabar('Sinyal terputus', 'Acara belum bisa dimuat. Periksa sinyalmu.', true); } finally { memuat = false; }
+  terima(r);
+}
+function terima(r) {
   if (!r.ok) { $('namaAcara').textContent = 'Tidak ditemukan'; return kabar('Kode acara tidak dikenal', 'Pindai lagi QR di kartu, atau tanyakan ke panitia.'); }
-  const a = r.acara; $('namaAcara').textContent = a.nama;
+  $('kabar').hidden = true; const a = r.acara; $('namaAcara').textContent = a.nama;
   TERBIT = a.terbit;
   if (a.bukaMs) return kabar('Belum dibuka', 'Pengumpulan foto dibuka ' + waktuWib(a.bukaMs) + '. Buka lagi halaman ini saat itu.', true);
   if (!a.dibuka) { kabar('Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.' + (TERBIT ? '' : ' Galerinya belum terbit.')); if (TERBIT) $('kabar').append(tautGaleri()); return; }
@@ -617,7 +646,8 @@ async function muatAcara() {
     t.onclick = () => { SEGMEN = s.id; for (const x of $('segmen').children) x.setAttribute('aria-pressed', x === t); gambarPilih(); }; return t; }));
   gambarPilih();
 }
-if (KODE) muatAcara();
+// Hanya selama acaranya belum bisa menerima foto. Sesudah itu isi halaman ini milik pengunjung: foto pilihannya tidak boleh terganggu.
+if (KODE) { pasangSegar(() => panggil('cariAcara', KODE), r => { if (r.ok) terima(r); }, () => !memuat && !ACARA && 'menunggu'); muatAcara(); }
 </script>
 </body>
 </html>

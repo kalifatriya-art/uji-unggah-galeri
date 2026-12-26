@@ -355,6 +355,31 @@ function pasangBar(aktif, wadah) {
 
 </script>
 <script>
+// Halaman yang dibuka lagi (kembali dari aplikasi lain, layar HP dinyalakan, tombol kembali) mengambil keadaan terbaru.
+// Berjalan diam-diam: selama menunggu, atau kalau sinyalnya putus, isi yang sudah tampil tidak diganggu.
+// ambil() memanggil server. terima(r) memasang jawabannya, dan tidak melakukan apa-apa kalau isinya sama.
+// tanda() mengembalikan false kalau sekarang bukan waktunya (misalnya foto sedang dibuka), lalu dicoba lagi begitu selesai.
+// Selain itu mengembalikan isi yang sedang tampil. Kalau isinya berganti selagi menunggu, jawabannya sudah basi dan dibuang.
+const JEDA_SEGAR = 10000;
+function pasangSegar(ambil, terima, tanda) {
+  let sibuk = false, tertunda = false, jeda = 0, terakhir = Date.now();
+  const segar = async () => {
+    clearTimeout(jeda);
+    if (sibuk || document.visibilityState !== 'visible') return;
+    const sisa = terakhir + JEDA_SEGAR - Date.now();
+    if (sisa > 0) { jeda = setTimeout(segar, sisa); return; }
+    const awal = tanda(); tertunda = awal === false; if (tertunda) return;
+    sibuk = true; terakhir = Date.now();
+    try { const r = await ambil(); if (tanda() === awal) terima(r); else tertunda = true; } catch (e) { /* isi lama tetap tampil */ }
+    sibuk = false;
+  };
+  document.addEventListener('visibilitychange', segar);
+  addEventListener('pageshow', e => { if (e.persisted) { terakhir = 0; segar(); } });
+  addEventListener('hashchange', () => { if (tertunda) setTimeout(segar); });   // setelah halamannya selesai menanggapi hash yang sama
+}
+
+</script>
+<script>
 ALAMAT_SERVER = 'https://script.google.com/macros/s/AKfycbyky5Gi-Lz4C-hAabMaJRcBi48QHBszdVjkz0JMcqaTqfjx4DikwJNnbeKir7_fUIdCuA/exec';
 const $ = id => document.getElementById(id);
 pasangMenu(document.querySelector('header')); pasangBar('Unggah');
@@ -363,15 +388,20 @@ function buat(jenis, sifat, ...isi) { const e = Object.assign(document.createEle
 function pesan(teks, ulang) {
   const k = buat('div', { className: ulang ? 'kartu' : 'kartu abu', textContent: teks }); k.setAttribute('role', 'alert');
   if (ulang) k.append(buat('button', { type: 'button', textContent: 'Coba lagi', onclick: muat }));
-  $('ket').textContent = ''; $('daftar').replaceChildren(k);
+  tercatat = ''; $('ket').textContent = ''; $('daftar').replaceChildren(k);
 }
+let memuat = false, tercatat = '';   // tercatat = jawaban server yang sedang tampil
 async function muat() {
   $('ket').textContent = 'Memuat…'; $('daftar').replaceChildren();
-  let r;
-  try { r = await panggil('daftarAcaraTerbuka'); } catch (e) { return pesan('Daftar acara tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); }
+  let r; memuat = true;
+  try { r = await panggil('daftarAcaraTerbuka'); } catch (e) { return pesan('Daftar acara tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); } finally { memuat = false; }
+  terima(r);
+}
+function terima(r, diam) {
+  const isi = JSON.stringify(r); if (diam && (!r.ok || isi === tercatat)) return;
   if (!r.ok) return pesan('Daftar acara belum bisa dibuka. Coba lagi sebentar.', true);
   if (!r.acara.length) return pesan('Belum ada acara yang menerima foto saat ini. Coba buka lagi saat acara berlangsung.');
-  $('ket').textContent = '';
+  tercatat = isi; $('ket').textContent = '';
   $('daftar').replaceChildren(...r.acara.map(a => {
     const ke = s => 'index.html?k=' + encodeURIComponent(a.kode) + (s ? '&s=' + encodeURIComponent(s) : '');
     return buat('section', { className: 'acara' }, buat('div', {}, buat('h2', { textContent: a.nama }), buat('span', { className: 'lencana', textContent: 'Dibuka' })),
@@ -379,6 +409,7 @@ async function muat() {
       buat('div', { className: 'bagian' }, ...(a.segmen.length ? a.segmen : [{ id: '', nama: 'Seluruh acara' }]).map(s => buat('a', { href: ke(s.id), textContent: s.nama }))));
   }));
 }
+pasangSegar(() => panggil('daftarAcaraTerbuka'), r => terima(r, true), () => !memuat && 'siap');
 muat();
 </script>
 </body>
