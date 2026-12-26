@@ -91,6 +91,14 @@ function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); });
 var ALAMAT_SERVER = '';
 const BATAS_TUNGGU_MS = 120000;
 
+// Google menolak permintaan yang datang terlalu serentak, misalnya saat satu aula memindai QR bersamaan (diukur 27 Des 2026).
+// Permintaan yang hanya membaca dicoba lagi sendiri. Jedanya acak, supaya semua HP tidak mengulang pada detik yang sama.
+// Yang menulis tidak diulang di sini: unggahan punya aturannya sendiri di kirimSatu(), sisanya menunggu ketukan pengguna.
+const HANYA_BACA = ['cariAcara', 'daftarAcaraTerbuka', 'isiGaleri', 'daftarGaleri', 'semuaFoto', 'fotoPerangkat',
+  'berandaKurator', 'detailAcara', 'daftarFoto', 'daftarPermintaan', 'daftarGagal', 'daftarKurator', 'gambarFoto'];
+const JEDA_BACA = [1000, 3000, 6000];   // paling cepat; paling lama dua kalinya
+const acak = ms => ms * (1 + Math.random());
+
 function panggil(nama /*, ...args */) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (ALAMAT_SERVER) return panggilLuar(nama, args);
@@ -103,12 +111,24 @@ function panggil(nama /*, ...args */) {
 // tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
 // credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
 async function panggilLuar(nama, args) {
+  for (let i = 0; ; i++) {
+    const mulai = Date.now();
+    try { return await panggilSekali(nama, args); }
+    catch (e) {
+      // Galat dari server sendiri, HP tanpa sinyal, dan permintaan yang sudah menunggu lama tidak diulang.
+      if (e.dariServer || i >= JEDA_BACA.length || !HANYA_BACA.includes(nama) || Date.now() - mulai > 30000 || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw e;
+    }
+    await tunggu(acak(JEDA_BACA[i]));
+  }
+}
+
+async function panggilSekali(nama, args) {
   const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
   try {
     const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
     const j = await r.json();
-    if (j.galat) throw new Error(j.galat);
+    if (j.galat) throw Object.assign(new Error(j.galat), { dariServer: true });
     return j.hasil;
   } finally { clearTimeout(habis); }
 }
@@ -223,7 +243,7 @@ async function kirimSatu(item) {
     } catch (e) {
       // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
     }
-    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    await tunggu(acak(JEDA[Math.min(percobaan, JEDA.length - 1)]));   // acak: HP lain yang ikut gagal tidak mengulang bersamaan
     percobaan++;
   }
   // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
@@ -394,7 +414,7 @@ let memuat = false, tercatat = '';   // tercatat = jawaban server yang sedang ta
 async function muat() {
   $('ket').textContent = 'Memuat…'; $('daftar').replaceChildren();
   let r; memuat = true;
-  try { r = await panggil('daftarAcaraTerbuka'); } catch (e) { return pesan('Daftar acara tidak bisa dimuat. Periksa sinyalmu, lalu coba lagi.', true); } finally { memuat = false; }
+  try { r = await panggil('daftarAcaraTerbuka'); } catch (e) { return pesan('Daftar acara tidak bisa dimuat. Periksa sinyalmu, atau coba lagi sebentar kalau sedang ramai.', true); } finally { memuat = false; }
   terima(r);
 }
 function terima(r, diam) {

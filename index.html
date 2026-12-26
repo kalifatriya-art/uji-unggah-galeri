@@ -156,6 +156,14 @@ function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); });
 var ALAMAT_SERVER = '';
 const BATAS_TUNGGU_MS = 120000;
 
+// Google menolak permintaan yang datang terlalu serentak, misalnya saat satu aula memindai QR bersamaan (diukur 27 Des 2026).
+// Permintaan yang hanya membaca dicoba lagi sendiri. Jedanya acak, supaya semua HP tidak mengulang pada detik yang sama.
+// Yang menulis tidak diulang di sini: unggahan punya aturannya sendiri di kirimSatu(), sisanya menunggu ketukan pengguna.
+const HANYA_BACA = ['cariAcara', 'daftarAcaraTerbuka', 'isiGaleri', 'daftarGaleri', 'semuaFoto', 'fotoPerangkat',
+  'berandaKurator', 'detailAcara', 'daftarFoto', 'daftarPermintaan', 'daftarGagal', 'daftarKurator', 'gambarFoto'];
+const JEDA_BACA = [1000, 3000, 6000];   // paling cepat; paling lama dua kalinya
+const acak = ms => ms * (1 + Math.random());
+
 function panggil(nama /*, ...args */) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (ALAMAT_SERVER) return panggilLuar(nama, args);
@@ -168,12 +176,24 @@ function panggil(nama /*, ...args */) {
 // tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
 // credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
 async function panggilLuar(nama, args) {
+  for (let i = 0; ; i++) {
+    const mulai = Date.now();
+    try { return await panggilSekali(nama, args); }
+    catch (e) {
+      // Galat dari server sendiri, HP tanpa sinyal, dan permintaan yang sudah menunggu lama tidak diulang.
+      if (e.dariServer || i >= JEDA_BACA.length || !HANYA_BACA.includes(nama) || Date.now() - mulai > 30000 || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw e;
+    }
+    await tunggu(acak(JEDA_BACA[i]));
+  }
+}
+
+async function panggilSekali(nama, args) {
   const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
   try {
     const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
     const j = await r.json();
-    if (j.galat) throw new Error(j.galat);
+    if (j.galat) throw Object.assign(new Error(j.galat), { dariServer: true });
     return j.hasil;
   } finally { clearTimeout(habis); }
 }
@@ -288,7 +308,7 @@ async function kirimSatu(item) {
     } catch (e) {
       // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
     }
-    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    await tunggu(acak(JEDA[Math.min(percobaan, JEDA.length - 1)]));   // acak: HP lain yang ikut gagal tidak mengulang bersamaan
     percobaan++;
   }
   // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
@@ -569,7 +589,7 @@ async function mulai() {
     f.ket = { terkirim: 'Terkirim · ' + Math.round((Date.now() - t) / 1000) + ' dtk', duplikat: f.item.acaraLain ? 'Sudah ada di ' + f.item.acaraLain : 'Sudah pernah terkirim', gagal: 'Belum terkirim', ditolak: 'Ditolak' }[f.state];
     if (f.state === 'terkirim') { sudah++; ingat.tulis(kunciJatah(ACARA), sudah); f.item.dataBase64 = ''; }
     if (f.kode === 'KUOTA_HABIS') { sudah = BATAS; ingat.tulis(kunciJatah(ACARA), sudah); }
-    if (['KUOTA_HABIS', 'ACARA_DITUTUP', 'ACARA_TIDAK_ADA', 'SEGMEN_TIDAK_ADA'].includes(f.kode)) break;
+    if (['KUOTA_HABIS', 'ACARA_PENUH', 'ACARA_DITUTUP', 'ACARA_TIDAK_ADA', 'SEGMEN_TIDAK_ADA'].includes(f.kode)) break;
   }
   berjalan = false; kunciKepala(false); akhiri();
 }
@@ -588,12 +608,13 @@ function akhiri() {
   const buruk = nomor(f => /^(FILE|DATA|ID)_/.test(f.kode || ''));
   if (foto.every(f => ['terkirim', 'duplikat'].includes(f.state))) { tulisRingkas(); return tampil('selesai'); }
   gambarProses();
-  if (gagal) kartu('kuning', 'Sinyal terputus', 'Foto ' + gagal + ' belum terkirim. Foto lain aman. Kamu bisa mencoba lagi kapan saja.', true);
+  if (gagal) kartu('kuning', 'Belum semua terkirim', 'Foto ' + gagal + ' belum terkirim karena sinyal terputus atau server sedang ramai. Foto lain aman. Kamu bisa mencoba lagi kapan saja.', true);
   if (buruk) kartu('merah', 'File tidak bisa dikirim', 'Foto ' + buruk + ' terlalu besar atau bukan foto. Pilih foto berformat JPG, PNG, atau HEIC.');
   if (nomor(kode('KUOTA_HABIS'))) kartu('biru', 'Jatah foto habis', 'Perangkat ini sudah mengirim ' + BATAS + ' foto.');
   if (nomor(kode('DIBATALKAN'))) kartu('abu', 'Foto sudah kamu hapus', 'Foto ' + nomor(kode('DIBATALKAN')) + ' sudah dihapus lewat Foto saya, jadi tidak dikirim lagi. Pilih ulang fotonya kalau tetap ingin mengirimnya.');
   if (nomor(kode('SEGMEN_TIDAK_ADA'))) kartu('abu', 'Bagian acara ini sudah tidak dibuka', 'Muat ulang halaman, lalu pilih bagian yang lain.');
-  if (nomor(f => /^ACARA_/.test(f.kode || ''))) kartu('abu', 'Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.', false, TERBIT && tautGaleri());
+  if (nomor(kode('ACARA_PENUH'))) kartu('abu', 'Acara ini sudah penuh', 'Jumlah foto untuk acara ini sudah mencapai batasnya. Foto yang sudah terkirim tetap aman. Beri tahu panitia kalau fotomu penting.');
+  if (nomor(f => /^ACARA_(DITUTUP|TIDAK_ADA)$/.test(f.kode || ''))) kartu('abu', 'Acara sudah ditutup', 'Pengumpulan foto untuk acara ini sudah selesai.', false, TERBIT && tautGaleri());
 }
 
 // Yang belum terkirim tetap dipegang, lengkap dengan ID-nya. Yang sudah beres dilepas.
@@ -629,7 +650,7 @@ function kabar(judul, isi, ulang) {
 let memuat = false;
 async function muatAcara() {
   $('namaAcara').textContent = 'Memeriksa acara…'; $('kabar').hidden = true; gambarPilih();
-  let r; memuat = true; try { r = await panggil('cariAcara', KODE); } catch (e) { $('namaAcara').textContent = 'Kode ' + KODE; return kabar('Sinyal terputus', 'Acara belum bisa dimuat. Periksa sinyalmu.', true); } finally { memuat = false; }
+  let r; memuat = true; try { r = await panggil('cariAcara', KODE); } catch (e) { $('namaAcara').textContent = 'Kode ' + KODE; return kabar('Sinyal terputus', 'Acara belum bisa dimuat. Periksa sinyalmu, atau coba lagi sebentar kalau sedang ramai.', true); } finally { memuat = false; }
   terima(r);
 }
 function terima(r) {

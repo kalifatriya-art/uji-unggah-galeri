@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   @keyframes turun { from { transform: translateY(-100%); } }
   .pudar { opacity: .55; }
   .isi > div:empty { display: none; }
-  .panel.bawah { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: none; } .tombol.tolak { background: #B91C1C; color: #fff; }
+  .panel.bawah { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: none; } .tombol.tolak:enabled { background: #B91C1C; color: #fff; }
   .cek { display: flex; gap: 12px; align-items: center; } .cek i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--petak); color: var(--aksen); font-style: normal; font-weight: 800; line-height: 28px; text-align: center; } .cek.ya i { background: var(--aksen); color: #fff; } .cek span { min-width: 0; overflow-wrap: anywhere; }
   .tombol.gelap { background: var(--tinta); } .tombol.gelap:disabled { background: var(--garis); } .tombol.garis.bahaya { color: #B91C1C; }
   .kepala small { display: block; font-size: 13px; font-weight: 400; color: var(--redup); }
@@ -140,6 +140,14 @@ function tunggu(ms) { return new Promise(function (ok) { setTimeout(ok, ms); });
 var ALAMAT_SERVER = '';
 const BATAS_TUNGGU_MS = 120000;
 
+// Google menolak permintaan yang datang terlalu serentak, misalnya saat satu aula memindai QR bersamaan (diukur 27 Des 2026).
+// Permintaan yang hanya membaca dicoba lagi sendiri. Jedanya acak, supaya semua HP tidak mengulang pada detik yang sama.
+// Yang menulis tidak diulang di sini: unggahan punya aturannya sendiri di kirimSatu(), sisanya menunggu ketukan pengguna.
+const HANYA_BACA = ['cariAcara', 'daftarAcaraTerbuka', 'isiGaleri', 'daftarGaleri', 'semuaFoto', 'fotoPerangkat',
+  'berandaKurator', 'detailAcara', 'daftarFoto', 'daftarPermintaan', 'daftarGagal', 'daftarKurator', 'gambarFoto'];
+const JEDA_BACA = [1000, 3000, 6000];   // paling cepat; paling lama dua kalinya
+const acak = ms => ms * (1 + Math.random());
+
 function panggil(nama /*, ...args */) {
   const args = Array.prototype.slice.call(arguments, 1);
   if (ALAMAT_SERVER) return panggilLuar(nama, args);
@@ -152,12 +160,24 @@ function panggil(nama /*, ...args */) {
 // tidak bisa dijawab Apps Script. Persentase unggah lewat XMLHttpRequest juga memicunya.
 // credentials 'omit': akun Google yang sedang masuk di HP tidak ikut campur.
 async function panggilLuar(nama, args) {
+  for (let i = 0; ; i++) {
+    const mulai = Date.now();
+    try { return await panggilSekali(nama, args); }
+    catch (e) {
+      // Galat dari server sendiri, HP tanpa sinyal, dan permintaan yang sudah menunggu lama tidak diulang.
+      if (e.dariServer || i >= JEDA_BACA.length || !HANYA_BACA.includes(nama) || Date.now() - mulai > 30000 || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw e;
+    }
+    await tunggu(acak(JEDA_BACA[i]));
+  }
+}
+
+async function panggilSekali(nama, args) {
   const batal = new AbortController(), habis = setTimeout(function () { batal.abort(); }, BATAS_TUNGGU_MS);
   try {
     const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
     const j = await r.json();
-    if (j.galat) throw new Error(j.galat);
+    if (j.galat) throw Object.assign(new Error(j.galat), { dariServer: true });
     return j.hasil;
   } finally { clearTimeout(habis); }
 }
@@ -272,7 +292,7 @@ async function kirimSatu(item) {
     } catch (e) {
       // Jaringan putus atau waktu habis: hasilnya tidak diketahui. Lanjut ke cekStatus.
     }
-    await tunggu(JEDA[Math.min(percobaan, JEDA.length - 1)]);
+    await tunggu(acak(JEDA[Math.min(percobaan, JEDA.length - 1)]));   // acak: HP lain yang ikut gagal tidak mengulang bersamaan
     percobaan++;
   }
   // Tetap simpan uploadId dan dataBase64. Tombol "Coba lagi" memanggil kirim(item) lagi.
@@ -425,9 +445,10 @@ const PESAN = {
   SEGMEN_KOSONG: 'Nama segmen tidak boleh kosong.', SEGMEN_KEMBAR: 'Ada dua segmen dengan nama yang sama.', SEGMEN_TERLALU_BANYAK: 'Paling banyak 20 segmen.', SEGMEN_HABIS: 'Sisakan paling sedikit satu segmen yang aktif.',
   BELUM_ADA_TERPILIH: 'Belum ada foto terpilih. Pilih foto dulu di kurasi.', GAGAL_TERBIT: 'Google Drive belum selesai memproses foto. Tekan lagi untuk melanjutkan.', DITARIK: 'Galeri ini baru saja ditarik kurator lain, jadi tidak diterbitkan. Muat ulang untuk melihat keadaan terbarunya.', GAGAL_TARIK: 'Foto belum bisa ditarik dari galeri. Coba lagi.',
   PERMINTAAN_TIDAK_ADA: 'Permintaan ini tidak ditemukan.', GAGAL_HAPUS: 'Foto belum bisa dipindahkan ke Trash. Coba lagi.',
+  GAGAL_BUANG: 'Acaranya sudah dihapus dan tidak bisa dibuka siapa pun, tetapi foldernya belum masuk Trash. Tekan Hapus acara lagi, atau biarkan: sistem mencobanya lagi tiap 10 menit.',
   EMAIL_SALAH: 'Alamat emailnya belum benar.', SUDAH_KURATOR: 'Akun ini sudah menjadi kurator.', PEMILIK_TETAP: 'Akun pemilik tidak bisa dicabut.', DIRI_SENDIRI: 'Kamu tidak bisa mencabut aksesmu sendiri.'
 };
-const PUTUS = 'Server tidak bisa dihubungi. Periksa sinyalmu, lalu coba lagi.';
+const PUTUS = 'Server tidak bisa dihubungi. Periksa sinyalmu, atau coba lagi sebentar kalau sedang ramai.';
 
 /* ----- pembantu tampilan ----- */
 const $ = id => document.getElementById(id);
@@ -499,13 +520,13 @@ async function jalankan(t, teks, kerja, wadahGalat) {
 
 /* ----- sesi dan server ----- */
 // sessionStorage: sesi hilang saat tab ditutup, jadi HP pinjaman tidak tetap masuk.
-let sesi = sessionStorage.getItem('sesi') || '', beranda = null, acaraTersimpan = {}, draf = null;
+let sesi = sessionStorage.getItem('sesi') || '', kabarBeranda = '', beranda = null, acaraTersimpan = {}, draf = null;
 
 async function server(fn, ...args) {
   let r;
   try { r = await panggil(fn, sesi, ...args); } catch (e) { throw { pesan: PUTUS }; }
   if (r.kode === 'SESI_TIDAK_BERLAKU') { keluar('Sesi masukmu sudah berakhir atau aksesmu dicabut. Masuk lagi untuk melanjutkan.'); throw { diam: true }; }
-  if (!r.ok) throw { pesan: PESAN[r.kode] || 'Gagal: ' + r.kode, kode: r.kode };
+  if (!r.ok) throw { pesan: PESAN[r.kode] || 'Gagal: ' + r.kode, kode: r.kode, foto: r.foto };
   if (r.acara && r.acara.id) acaraTersimpan[r.acara.id] = r.acara;
   return r;
 }
@@ -561,13 +582,13 @@ function layarTindakan(memuat, galat) {
 
 /* ----- layar 13: beranda ----- */
 function layarBeranda(memuat, galat) {
-  const b = beranda, saya = b && b.saya;
+  const b = beranda, saya = b && b.saya, kabar = kabarBeranda; if (!memuat) kabarBeranda = '';
   const huruf = saya ? (saya.nama || saya.email).split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase() : '';
   const angka = (n, teks, warna) => { const x = el('div', {}, el('b', {}, b ? String(n) : '–'), teks); x.firstChild.style.color = warna; return x; };
   tampilkan(
     el('div', { className: 'atas' }, el('div', {}, el('img', { className: 'cap', src: 'gambar/logo-hitam.png', width: 158, height: 42, alt: 'FOUR Jurnalist SMAN 4 Jember' }), el('small', {}, 'Kurator'), el('h1', {}, 'Beranda')),
       saya && el('button', { type: 'button', className: 'inisial', ariaLabel: 'Menu akun', onclick: bukaPanel }, huruf)),
-    el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') },
+    el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') }, kabar && kartu(kabar, 'biru'),
       galat && el('div', { className: 'kolom' }, kartu(galat), tautan('Coba lagi', buka)),
       el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', 'var(--sedang)'), angka(b && b.jumlah.selesai, 'Acara selesai', 'var(--redup)')),
       b && b.tindakan.length > 0 && [el('div', { className: 'hitung' }, el('h2', {}, 'Perlu tindakan'), el('a', { className: 'tautan', href: '#tindakan' }, 'Lihat semua (' + b.tindakan.length + ')')), b.tindakan.slice(0, 3).map(t => kartuTindakan(t))],
@@ -669,6 +690,7 @@ function layarAcara(a, memuat, galatMuat) {
         el('div', { className: 'unduhan' }, el('span', { className: 'kecil' }, 'Unduh QR polos untuk desain kartumu. Jangan potong tepi putihnya, supaya tetap terbaca kamera.'),
           el('div', { className: 'dua' }, ['PNG', 'SVG'].map(j => tombol('Unduh ' + j, e => jalankan(e.currentTarget, 'Menyiapkan…', () => unduhQr(a, alamat, j.toLowerCase()), galat), 'garis'))))),
       a.status === 'Draf' && kartu('Acara ini masih draf. QR dan kodenya baru berfungsi setelah unggahan dibuka.', 'kuning'),
+      a.menunggu + a.terpilih >= a.maksFoto * .9 && kartu(a.menunggu + a.terpilih >= a.maksFoto ? 'Acara ini penuh: sudah ' + a.maksFoto + ' foto, jadi foto baru tidak diterima. Tolak foto yang tidak dipakai untuk memberi tempat.' : 'Acara ini hampir penuh: ' + (a.menunggu + a.terpilih) + ' dari ' + a.maksFoto + ' foto. Foto yang ditolak tidak dihitung.', 'kuning'),
       galat,
       el('div', { className: 'angka' }, angka(a.foto, 'Foto masuk'), angka(a.menunggu, 'Menunggu', 'var(--sedang)'), angka(a.terpilih, 'Terpilih')),
       el('div', {}, el('h2', {}, 'Jadwal unggahan'),
@@ -677,12 +699,33 @@ function layarAcara(a, memuat, galatMuat) {
       el('div', {}, el('h2', {}, 'Segmen'), a.segmen.map(s => el('div', { className: 'baris' }, el('span', {}, el('b', {}, s.nama)), el('span', { className: 'kecil' }, s.foto + ' foto'), tanda(s.aktif ? 'Aktif' : 'Mati'))),
         !a.segmen.length && el('p', { className: 'kecil' }, 'Tanpa segmen. Semua foto masuk ke satu album.'),
         a.segmen.length > 0 && tanpaSegmen > 0 && el('p', { className: 'kecil' }, tanpaSegmen + ' foto masuk sebelum segmen dibuat.'),
-        el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, a.segmen.length ? '+ Tambah atau ubah segmen' : '+ Tambah segmen')), el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, 'Pengaturan acara')))),
+        el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, a.segmen.length ? '+ Tambah atau ubah segmen' : '+ Tambah segmen')), el('div', {}, el('a', { className: 'tautan', href: '#atur/' + a.id }, 'Pengaturan acara')),
+        a.foto > 0 && beranda && beranda.saya.peran !== 'Admin' ? el('p', { className: 'kecil' }, 'Acara ini sudah berisi foto, jadi hanya admin yang bisa menghapusnya.') : el('div', {}, tautan('Hapus acara', e => tanyaHapus(a, a.foto, e.currentTarget, galat), 'bahaya')))),
     el('div', { className: 'kaki' },
       a.status === 'Draf' ? tombol(a.bukaMs > Date.now() ? 'Aktifkan sesuai jadwal' : 'Buka unggahan', e => ubah(e.currentTarget, 'Membuka…', { draf: false })) : el('a', { className: 'tombol', href: '#kurasi/' + a.id }, 'Buka kurasi (' + a.menunggu + ' menunggu)'),
       a.status !== 'Draf' && el('div', { className: 'dua' },
         a.status === 'Aktif' ? tombol('Tutup unggahan', e => ubah(e.currentTarget, 'Menutup…', { dibuka: false }), 'garis') : tombol(a.status === 'Terjadwal' ? 'Buka sekarang' : 'Buka lagi', e => ubah(e.currentTarget, 'Membuka…', { dibuka: true }), 'garis'),
         el('a', { className: 'tombol garis', href: '#terbit/' + a.id }, a.terbitMs ? 'Galeri terbit' : 'Terbitkan galeri'))));
+}
+// Acara kosong cukup ditanya sekali. Yang sudah berisi foto meminta kata HAPUS diketik, supaya tidak terhapus karena salah ketuk.
+function tanyaHapus(a, foto, t, galat, bertambah) {
+  const ini = nomor, hapus = () => jalankan(t, 'Menghapus…', async () => {
+    try { await server('hapusAcara', a.id, foto); }
+    catch (e) {
+      if (e.kode === 'ADA_FOTO') { if (ini === nomor) setTimeout(() => tanyaHapus(a, e.foto, t, galat, true)); return; }
+      throw e.kode === 'BUKAN_ADMIN' ? { pesan: 'Acara ini sudah berisi foto, jadi hanya admin yang bisa menghapusnya.' } : e;
+    }
+    beranda = null; delete acaraTersimpan[a.id]; if (K && K.id === a.id) K = null;
+    if ((sessionStorage.getItem('asalGaleri') || '').endsWith(a.id)) sessionStorage.removeItem('asalGaleri');   // jalan kembali dari galeri tidak menuju acara yang sudah tidak ada
+    if (ini === nomor) { kabarBeranda = 'Acara "' + a.nama + '" sudah dihapus.'; location.replace('#'); }
+  }, galat);
+  const akibat = 'QR dan kodenya langsung tidak berlaku' + (a.terbitMs ? ', dan galerinya tertutup untuk semua orang' : '') + '.';
+  if (!foto) return yakinkan('Hapus acara "' + a.nama + '"?', 'Belum ada foto di dalamnya. ' + akibat, 'Ya, hapus acara', hapus);
+  const kata = kolom('kataHapus', 'Ketik HAPUS untuk melanjutkan', { maxLength: 10, autocomplete: 'off', autocapitalize: 'characters' });
+  tanya('Hapus "' + a.nama + '" dan ' + foto + ' fotonya?', el('div', { className: 'kolom' }, bertambah && el('p', {}, el('b', {}, 'Baru saja ada foto yang masuk. Sekarang jumlahnya ' + foto + '.')),
+    el('p', {}, akibat + ' Semua fotonya masuk Trash Google Drive dan hilang permanen setelah 30 hari.'), kata), [['Ya, hapus acara dan fotonya', hapus, 'tolak']], 'Batal');
+  const ya = $('lapis').querySelector('.tolak'), isian = kata.querySelector('input'); ya.disabled = true;
+  isian.oninput = () => { ya.disabled = isian.value.trim().toUpperCase() !== 'HAPUS'; };
 }
 const tampilTanggal = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 function cetak(a, alamat) {
