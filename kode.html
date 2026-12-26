@@ -99,8 +99,9 @@ async function panggilLuar(nama, args) {
     const mulai = Date.now();
     try { return await panggilSekali(nama, args); }
     catch (e) {
-      // Galat dari server sendiri, HP tanpa sinyal, dan permintaan yang sudah menunggu lama tidak diulang.
-      if (e.dariServer || i >= JEDA_BACA.length || !HANYA_BACA.includes(nama) || Date.now() - mulai > 30000 || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw e;
+      // Penolakan karena ramai bisa berupa sambungan yang diputus atau galat dari server (batas Sheet), jadi keduanya diulang.
+      // Fungsi yang tidak ada, HP tanpa sinyal, dan permintaan yang sudah menunggu lama tidak diulang.
+      if (e.message === 'FUNGSI_TIDAK_ADA' || i >= JEDA_BACA.length || !HANYA_BACA.includes(nama) || Date.now() - mulai > 30000 || (typeof navigator !== 'undefined' && navigator.onLine === false)) throw e;
     }
     await tunggu(acak(JEDA_BACA[i]));
   }
@@ -112,7 +113,7 @@ async function panggilSekali(nama, args) {
     const r = await fetch(ALAMAT_SERVER, { method: 'POST', credentials: 'omit', signal: batal.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: nama, args: args }) });
     const j = await r.json();
-    if (j.galat) throw Object.assign(new Error(j.galat), { dariServer: true });
+    if (j.galat) throw new Error(j.galat);
     return j.hasil;
   } finally { clearTimeout(habis); }
 }
