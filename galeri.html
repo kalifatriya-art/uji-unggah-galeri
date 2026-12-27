@@ -378,9 +378,9 @@ function pasangMenu(kepala) {
   laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
   const kurator = alamatKurator();
   [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'beranda.html#galeri'], ['Galeri per acara', 'acara.html'], ['Foto saya', 'fotoku.html'],
-    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'beranda.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
+    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'beranda.html#ajukan'], ...(kurator ? [['Kembali ke halaman kurator', kurator]] : [])].forEach(([teks, ke], i, semua) => {
     const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
-    if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
+    if (kurator && i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
     laci.querySelector('div').append(a);
   });
   const atur = buka => { kepala.classList.toggle('menu-buka', buka); tombol.setAttribute('aria-expanded', String(buka)); };
@@ -505,6 +505,7 @@ function terima(r, diam) {
     r.segmen = [...new Set(r.foto.map(f => f.segmen).filter(Boolean))].sort().reverse().map(t => ({ id: t, nama: t }));
     if (!r.foto.length) return pesan('Belum ada galeri yang terbit. Coba buka lagi nanti.');
   } else { $('nama').textContent = r.nama; document.title = r.nama + ' · SMAN 4 Jember'; }
+  const acuan = diam ? acuanLetak() : [];   // dicatat sebelum apa pun berubah, termasuk baris tahun yang bisa ikut muncul
   galeri = r; tercatat = isi;
   const bagian = r.segmen.filter(s => r.foto.some(f => f.segmen === s.id));
   if (!bagian.some(s => s.id === pilihan)) pilihan = '';
@@ -512,15 +513,27 @@ function terima(r, diam) {
   $('segmen').replaceChildren(...[{ id: '', nama: 'Semua' }, ...bagian].map(s => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = s.nama; b.dataset.id = s.id; b.onclick = () => { pilihan = s.id; gambarKisi(); }; return b;
   }));
-  setelahMuat(r); if (diam) gambarDiam(); else gambarKisi(); bacaHash();
+  setelahMuat(r); if (diam) gambarDiam(acuan); else gambarKisi(); bacaHash();
 }
 
+function acuanLetak() {
+  const letak = b => b.getBoundingClientRect().top;
+  return scrollY > 0 ? [...$('kisi').querySelectorAll('button[data-id]')].filter(b => b.getBoundingClientRect().bottom > 60 && letak(b) < innerHeight).sort((a, b) => (letak(a) < 60) - (letak(b) < 60) || letak(a) - letak(b)).map(b => [b, letak(b)]) : [];
+}
 // Pembaruan diam-diam: foto yang sudah tampil dipakai lagi, dan foto yang sedang dilihat tetap di tempatnya walau ada foto baru di atasnya.
-function gambarDiam() {
-  const lama = new Map([...$('kisi').querySelectorAll('button[data-id]')].map(b => [b.dataset.id, b])), n = terisi, letak = b => b.getBoundingClientRect().top;
-  const acuan = scrollY > 0 ? [...lama.values()].filter(b => b.getBoundingClientRect().bottom > 60 && letak(b) < innerHeight).sort((a, b) => letak(a) - letak(b)).map(b => [b, letak(b)]) : [];
+function gambarDiam(acuan) {
+  const lama = new Map([...$('kisi').querySelectorAll('button[data-id]')].map(b => [b.dataset.id, b])), n = terisi;
   gambarKisi(lama); isiKisi(n, lama);
-  const tetap = acuan.find(([b]) => b.isConnected); if (tetap) scrollBy({ top: letak(tetap[0]) - tetap[1], behavior: 'instant' });
+  const tetap = acuan.find(([b]) => b.isConnected); if (tetap) jagaLetak(...tetap);
+}
+// Tinggi foto baru baru diketahui setelah gambarnya termuat, jadi letaknya dijaga beberapa detik. Berhenti begitu pengunjung menyentuh halaman.
+let berhentiJaga = () => {};
+function jagaLetak(b, sasaran) {
+  berhentiJaga();
+  const akar = document.documentElement, luruskan = () => { const d = b.getBoundingClientRect().top - sasaran; if (b.isConnected && Math.abs(d) >= 1) scrollBy({ top: d, behavior: 'instant' }); };
+  const amati = new ResizeObserver(luruskan), tanda = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange'], habis = setTimeout(() => berhentiJaga(), 5000);
+  berhentiJaga = () => { clearTimeout(habis); amati.disconnect(); tanda.forEach(t => removeEventListener(t, berhentiJaga)); akar.style.overflowAnchor = ''; berhentiJaga = () => {}; };
+  akar.style.overflowAnchor = 'none'; tanda.forEach(t => addEventListener(t, berhentiJaga, { passive: true })); luruskan(); for (const k of $('kisi').querySelectorAll('button')) amati.observe(k);   // bukan kolomnya: kolom yang lebih pendek ikut direntangkan, jadi ukurannya tidak berubah
 }
 function gambarKisi(lama) {
   tampil = galeri.foto.filter(f => !pilihan || f.segmen === pilihan);

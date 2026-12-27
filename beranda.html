@@ -39,11 +39,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .tombol { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 420px; min-height: 60px; margin-top: clamp(32px, 6.5vh, 64px); border-radius: 18px; background: var(--aksen); color: #fff; font-weight: 800; font-size: 18px; text-decoration: none; transition: transform .25s var(--halus), box-shadow .25s ease; }
   @media (hover: hover) { .tombol:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,48,73,.28); } } .tombol:active { transform: scale(.98); }
   #terbaru { flex: 1; display: grid; grid-template: repeat(2, minmax(64px, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 720px; margin-top: clamp(20px, 4.5vh, 48px); } #terbaru a, #terbaru i { position: relative; border-radius: 16px; overflow: hidden; background: var(--petak); } #terbaru :nth-child(even) { background: var(--petak2); } #terbaru img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Jalan masuk kurator sengaja samar, di pojok kanan bawah sambutan. Pengamannya login, bukan letaknya. */
+  #sambutan { position: relative; } #kurator { position: absolute; right: 24px; bottom: 6px; display: flex; align-items: center; min-height: 44px; color: var(--redup); font-size: 12px; text-decoration: none; opacity: .5; } #kurator:hover, #kurator:focus-visible { opacity: 1; }
   .gulir { display: none; } #sambutan.kosong { background: url(gambar/ombak-hp.webp) center bottom / 100% auto no-repeat; }
   @media (min-width: 1000px) {   /* komputer: judul satu baris, satu tombol di tengah yang jauh di bawahnya, tanpa foto, ombak di dasar. --tombol = jarak tengah tombol dari atas layar, --jeda = jarak judul ke tombol. --tinggi menjaga ombak tetap di bawah judul dan tombol. */
     #sambutan, #sambutan.kosong { --huruf: min((100vw - 112px) / 20, 84px); --jeda: clamp(90px, 18vh, 210px); --tombol: max(300px, 62vh); --judul: calc(var(--tombol) - 91px - var(--jeda)); --tinggi: max(100vh - 137px, var(--judul) + 22.4vw + 26px, var(--tombol) + 12.8vw - 7px); padding: calc(var(--judul) - 1.1 * var(--huruf)) 0 0; background: url(gambar/ombak-lebar.webp) center bottom / 100% auto no-repeat; }
     h1 span { display: inline; } #terbaru { display: none; }
     .tombol { width: auto; max-width: none; min-height: 60px; margin-top: var(--jeda); padding: 0 44px; border-radius: 20px; font-size: 18px; }
+    #kurator { right: 28px; bottom: 8px; color: #fff; }
     .gulir { display: flex; align-items: center; gap: 8px; margin: auto 0 max(20px, var(--tinggi) + 149px - 100vh); padding: 10px 14px 10px 20px; border-radius: 999px; background: #fff; box-shadow: 0 4px 16px rgba(0,30,46,.2); color: var(--tinta); font-size: 14px; font-weight: 600; text-decoration: none; }
   }
   @media (min-width: 1000px) and (max-height: 590px) { .gulir { display: none; } }
@@ -113,6 +116,7 @@ body.terkunci { overflow: hidden; }
     <a class="tombol" href="pilih.html">Unggah momenmu</a>
     <div id="terbaru"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <a class="gulir" href="#galeri">Gulir untuk melihat galeri<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
+    <a id="kurator" href="kurator.html">Masuk kurator</a>
   </section>
   <section id="galeri"><div class="isi">
     <h2>Galeri kenangan</h2>
@@ -124,7 +128,7 @@ body.terkunci { overflow: hidden; }
   <button type="button" class="tautan" id="lagi" hidden>Tampilkan lebih banyak</button>
   <button type="button" class="tautan" id="minta" hidden>Ajukan penghapusan foto</button>
 
-    <footer><a href="acara.html">Lihat semua acara</a><a id="kurator" href="kurator.html">Masuk kurator</a></footer>
+    <footer><a href="acara.html">Lihat semua acara</a></footer>
   </div><div class="ombak" aria-hidden="true"></div></section>
 </main>
 </div>
@@ -388,9 +392,9 @@ function pasangMenu(kepala) {
   laci.className = 'laci'; laci.innerHTML = '<nav id="menu" aria-label="Menu utama"><div></div></nav>';
   const kurator = alamatKurator();
   [['Beranda', 'beranda.html#atas'], ['Unggah momenmu', 'pilih.html'], ['Semua foto', 'beranda.html#galeri'], ['Galeri per acara', 'acara.html'], ['Foto saya', 'fotoku.html'],
-    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'beranda.html#ajukan'], [kurator ? 'Kembali ke halaman kurator' : 'Masuk sebagai kurator', kurator || 'kurator.html']].forEach(([teks, ke], i, semua) => {
+    ['Ajukan penghapusan foto', diGaleri ? '#ajukan' : 'beranda.html#ajukan'], ...(kurator ? [['Kembali ke halaman kurator', kurator]] : [])].forEach(([teks, ke], i, semua) => {
     const a = document.createElement('a'); a.href = ke; a.textContent = teks; a.style.setProperty('--i', i);
-    if (i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
+    if (kurator && i === semua.length - 1) a.className = 'kecil'; else { const p = document.createElement('span'); p.textContent = '›'; p.setAttribute('aria-hidden', 'true'); a.append(p); }
     laci.querySelector('div').append(a);
   });
   const atur = buka => { kepala.classList.toggle('menu-buka', buka); tombol.setAttribute('aria-expanded', String(buka)); };
@@ -515,6 +519,7 @@ function terima(r, diam) {
     r.segmen = [...new Set(r.foto.map(f => f.segmen).filter(Boolean))].sort().reverse().map(t => ({ id: t, nama: t }));
     if (!r.foto.length) return pesan('Belum ada galeri yang terbit. Coba buka lagi nanti.');
   } else { $('nama').textContent = r.nama; document.title = r.nama + ' · SMAN 4 Jember'; }
+  const acuan = diam ? acuanLetak() : [];   // dicatat sebelum apa pun berubah, termasuk baris tahun yang bisa ikut muncul
   galeri = r; tercatat = isi;
   const bagian = r.segmen.filter(s => r.foto.some(f => f.segmen === s.id));
   if (!bagian.some(s => s.id === pilihan)) pilihan = '';
@@ -522,15 +527,27 @@ function terima(r, diam) {
   $('segmen').replaceChildren(...[{ id: '', nama: 'Semua' }, ...bagian].map(s => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = s.nama; b.dataset.id = s.id; b.onclick = () => { pilihan = s.id; gambarKisi(); }; return b;
   }));
-  setelahMuat(r); if (diam) gambarDiam(); else gambarKisi(); bacaHash();
+  setelahMuat(r); if (diam) gambarDiam(acuan); else gambarKisi(); bacaHash();
 }
 
+function acuanLetak() {
+  const letak = b => b.getBoundingClientRect().top;
+  return scrollY > 0 ? [...$('kisi').querySelectorAll('button[data-id]')].filter(b => b.getBoundingClientRect().bottom > 60 && letak(b) < innerHeight).sort((a, b) => (letak(a) < 60) - (letak(b) < 60) || letak(a) - letak(b)).map(b => [b, letak(b)]) : [];
+}
 // Pembaruan diam-diam: foto yang sudah tampil dipakai lagi, dan foto yang sedang dilihat tetap di tempatnya walau ada foto baru di atasnya.
-function gambarDiam() {
-  const lama = new Map([...$('kisi').querySelectorAll('button[data-id]')].map(b => [b.dataset.id, b])), n = terisi, letak = b => b.getBoundingClientRect().top;
-  const acuan = scrollY > 0 ? [...lama.values()].filter(b => b.getBoundingClientRect().bottom > 60 && letak(b) < innerHeight).sort((a, b) => letak(a) - letak(b)).map(b => [b, letak(b)]) : [];
+function gambarDiam(acuan) {
+  const lama = new Map([...$('kisi').querySelectorAll('button[data-id]')].map(b => [b.dataset.id, b])), n = terisi;
   gambarKisi(lama); isiKisi(n, lama);
-  const tetap = acuan.find(([b]) => b.isConnected); if (tetap) scrollBy({ top: letak(tetap[0]) - tetap[1], behavior: 'instant' });
+  const tetap = acuan.find(([b]) => b.isConnected); if (tetap) jagaLetak(...tetap);
+}
+// Tinggi foto baru baru diketahui setelah gambarnya termuat, jadi letaknya dijaga beberapa detik. Berhenti begitu pengunjung menyentuh halaman.
+let berhentiJaga = () => {};
+function jagaLetak(b, sasaran) {
+  berhentiJaga();
+  const akar = document.documentElement, luruskan = () => { const d = b.getBoundingClientRect().top - sasaran; if (b.isConnected && Math.abs(d) >= 1) scrollBy({ top: d, behavior: 'instant' }); };
+  const amati = new ResizeObserver(luruskan), tanda = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'hashchange'], habis = setTimeout(() => berhentiJaga(), 5000);
+  berhentiJaga = () => { clearTimeout(habis); amati.disconnect(); tanda.forEach(t => removeEventListener(t, berhentiJaga)); akar.style.overflowAnchor = ''; berhentiJaga = () => {}; };
+  akar.style.overflowAnchor = 'none'; tanda.forEach(t => addEventListener(t, berhentiJaga, { passive: true })); luruskan(); for (const k of $('kisi').querySelectorAll('button')) amati.observe(k);   // bukan kolomnya: kolom yang lebih pendek ikut direntangkan, jadi ukurannya tidak berubah
 }
 function gambarKisi(lama) {
   tampil = galeri.foto.filter(f => !pilihan || f.segmen === pilihan);
