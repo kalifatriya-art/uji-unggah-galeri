@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .kepala h1 { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
   .balik { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--tinta); }
   .atas { display: flex; align-items: flex-start; justify-content: space-between; padding: 14px 24px 6px; }
-  .atas small { font-size: 13px; color: var(--redup); } .atas h1 { font-size: 24px; font-weight: 800; line-height: 1.3; }
+  .akun { display: flex; align-items: center; gap: 12px; } .atas small { font-size: 13px; color: var(--redup); } .atas h1 { font-size: 24px; font-weight: 800; line-height: 1.3; }
   .inisial { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--lembut); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
   .isi { flex: 1; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
   .kaki { position: sticky; bottom: 0; padding: 14px 24px calc(20px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); display: flex; flex-direction: column; gap: 10px; }
@@ -531,16 +531,33 @@ async function server(fn, ...args) {
   if (r.acara && r.acara.id) acaraTersimpan[r.acara.id] = r.acara;
   return r;
 }
-function keluar(pesan) {
-  sesi = ''; beranda = null; acaraTersimpan = {}; draf = null; permintaan = null; if (K) [...K.kecil.values()].forEach(URL.revokeObjectURL); K = null; sessionStorage.removeItem('sesi'); $('lapis').replaceChildren(); layarMasuk(pesan);
+function keluar(pesan, warna) {
+  sesi = ''; beranda = null; acaraTersimpan = {}; draf = null; permintaan = null; if (K) [...K.kecil.values()].forEach(URL.revokeObjectURL); K = null; sessionStorage.removeItem('sesi'); $('lapis').replaceChildren(); layarMasuk(pesan, warna);
 }
+const SUDAH_KELUAR = 'Kamu sudah keluar. Akun Google-mu sendiri masih masuk di browser ini, jadi di HP atau komputer pinjaman keluarkan juga akun Google-nya.';
+const antarTab = window.BroadcastChannel ? new BroadcastChannel('kurator') : null;
+// Keluar atas kemauan sendiri. Keputusan kurasi yang belum sampai ke server disimpan dulu, atau ditanyakan kalau tidak bisa.
+async function keluarSendiri() {
+  if (K) await simpanAntrean();
+  if (K && K.antrean.size) return tanya('Keluar sekarang?', el('p', {}, K.antrean.size + ' keputusan kurasi belum tersimpan dan akan hilang.'), [['Ya, keluar', selesaiKeluar, 'tolak']], 'Batal');
+  selesaiKeluar();
+}
+function selesaiKeluar() {
+  history.replaceState(null, '', location.pathname + location.search); keluar(SUDAH_KELUAR, 'biru');
+  if (antarTab) antarTab.postMessage('keluar');
+  // Paling akhir: Google bisa menolak di browser yang memblokir cookie, dan itu tidak boleh menahan orang untuk keluar.
+  try { if (googleAda) google.accounts.id.disableAutoSelect(); } catch (e) { /* kita sudah keluar */ }
+}
+if (antarTab) antarTab.onmessage = async () => { if (!sesi) return; if (K) await simpanAntrean(); history.replaceState(null, '', location.pathname + location.search); keluar(SUDAH_KELUAR, 'biru'); };
+// Tombol kembali bisa menampilkan salinan halaman ini dari ingatan browser, lengkap dengan sesi yang sudah dikeluarkan.
+addEventListener('pageshow', e => { if (e.persisted && (sessionStorage.getItem('sesi') || '') !== sesi) location.reload(); });
 
 /* ----- layar 21: masuk ----- */
 let googleAda = false;
-function layarMasuk(pesan) {
+function layarMasuk(pesan, warna) {
   nomor++;
   tampilkan(el('main', { className: 'masuk' }, el('img', { className: 'cap', src: 'gambar/logo-hitam.png', width: 196, height: 52, alt: 'FOUR Jurnalist SMAN 4 Jember' }), el('h1', {}, 'Masuk kurator'),
-    el('p', {}, 'Gunakan akun Google yang sudah didaftarkan sebagai kurator.'), el('div', { id: 'google' }), el('div', { id: 'pesanMasuk' }, pesan ? kartu(pesan) : null),
+    el('p', {}, 'Gunakan akun Google yang sudah didaftarkan sebagai kurator.'), el('div', { id: 'google' }), el('div', { id: 'pesanMasuk' }, pesan ? kartu(pesan, warna) : null),
     el('a', { className: 'tautan', href: 'beranda.html' }, 'Bukan kurator? Kembali ke beranda')));
   gambarTombolGoogle();
 }
@@ -588,7 +605,7 @@ function layarBeranda(memuat, galat) {
   const angka = (n, teks, warna) => { const x = el('div', {}, el('b', {}, b ? String(n) : '–'), teks); x.firstChild.style.color = warna; return x; };
   tampilkan(
     el('div', { className: 'atas' }, el('div', {}, el('img', { className: 'cap', src: 'gambar/logo-hitam.png', width: 158, height: 42, alt: 'FOUR Jurnalist SMAN 4 Jember' }), el('small', {}, 'Kurator'), el('h1', {}, 'Beranda')),
-      saya && el('button', { type: 'button', className: 'inisial', ariaLabel: 'Menu akun', onclick: bukaPanel }, huruf)),
+      saya && el('div', { className: 'akun' }, tautan('Keluar', keluarSendiri), el('button', { type: 'button', className: 'inisial', ariaLabel: 'Menu akun', onclick: bukaPanel }, huruf))),
     el('main', { className: 'isi' + (memuat && b ? ' pudar' : '') }, kabar && kartu(kabar, 'biru'),
       galat && el('div', { className: 'kolom' }, kartu(galat), tautan('Coba lagi', buka)),
       el('div', { className: 'angka' }, angka(b && b.jumlah.aktif, 'Acara aktif', 'var(--aksen)'), angka(b && b.jumlah.menunggu, 'Menunggu kurasi', 'var(--sedang)'), angka(b && b.jumlah.selesai, 'Acara selesai', 'var(--redup)')),
@@ -603,7 +620,7 @@ function bukaPanel() {
   const s = beranda.saya, tutup = () => { $('lapis').replaceChildren(); removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') tutup(); };
   const panel = el('div', { className: 'panel', role: 'dialog', ariaLabel: 'Menu akun' }, el('div', {}, el('h2', {}, s.nama || s.email), el('div', { className: 'kecil' }, s.email + ' · ' + s.peran)),
     s.peran === 'Admin' && tombol('Kurator dan akses', () => { tutup(); location.hash = 'kurator'; }, 'garis'),
-    tombol('Keluar', () => { tutup(); if (googleAda) google.accounts.id.disableAutoSelect(); history.replaceState(null, '', location.pathname + location.search); keluar(); }, 'garis'), tautan('Tutup', tutup, 'tengah'));
+    tombol('Keluar', () => { tutup(); keluarSendiri(); }, 'garis'), tautan('Tutup', tutup, 'tengah'));
   $('lapis').replaceChildren(el('div', { className: 'tirai', onclick: e => { if (e.target === e.currentTarget) tutup(); } }, panel));
   addEventListener('keydown', esc); panel.querySelector('button').focus();
 }
